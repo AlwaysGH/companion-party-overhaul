@@ -1,34 +1,101 @@
 // companion-party-overhaul: CPO command skills (Alt+S, Etc tab).
 // Given at login (granted: no skill points, gone when the mod is). Drag them onto
-// any F-bar. What they do is in db/population_strategy.yml ("CPO command skills").
+// any F-bar.
+//
+// 3.15.0 (user: "it's my order, not the AI's"): every command that casts a spell is
+// cast by script, the way Sanctuary was in 3.14.6. The engine's strategy rules no
+// longer decide (they could come late, be outranked by its own plan, or refuse, as
+// its Sanctuary guard did). The companion that knows the spell casts it through
+// rAthena's player path: its own skill level, real cast time, SP and gemstones.
+// Before that it says why it can't (never learned, no SP, no gemstone); out of
+// reach it steps in just far enough, then casts. Only Focus, Fall Back and
+// Resurrect still go through db/population_strategy.yml (marker codes below).
 -	script	cpo_commands	-1,{
 OnInit:
 	bindatcmd "clcmd", strnpcinfo(3) + "::OnCmd", 0, 99;
+	// The spells. .k_sk$ may hold two skills, cast one after the other ("Buff").
+	// Modes: 0 on you, 1 on your cell, 2 on the monster you click, 3 on the ground cell
+	// you click (lua/commands.lua), 5 on your cell but cast from where they stand (Land
+	// Protector: its reach is 2 cells), 6 a song (L_SongGo), 7 stop the songs (L_Stop),
+	// 8 Marionette Me (L_Marionette), 9 Devotion Me (L_Devotion).
+	setarray .k_cmd$, "heal", "buff", "kyrie", "cure", "pneuma", "safetywall", "sanctuary", "assumptio", "lex",
+		"stormgust", "lov", "meteor", "quagmire", "firewall", "icewall",
+		"heavensdrive", "thunderstorm", "lp", "endowfire", "endowwater", "endowwind", "endowearth",
+		"idun", "bragi", "assassincross", "whistle", "service", "humming", "fortune", "dontforget", "stopsong", "marionette", "devotion";
+	setarray .k_sk$, "AL_HEAL", "AL_BLESSING,AL_INCAGI", "PR_KYRIE", "PR_STRECOVERY", "AL_PNEUMA", "MG_SAFETYWALL", "PR_SANCTUARY", "HP_ASSUMPTIO", "PR_LEXAETERNA",
+		"WZ_STORMGUST", "WZ_VERMILION", "WZ_METEOR", "WZ_QUAGMIRE", "MG_FIREWALL", "WZ_ICEWALL",
+		"WZ_HEAVENDRIVE", "MG_THUNDERSTORM", "SA_LANDPROTECTOR", "SA_FLAMELAUNCHER", "SA_FROSTWEAPON", "SA_LIGHTNINGLOADER", "SA_SEISMICWEAPON",
+		"BA_APPLEIDUN", "BA_POEMBRAGI", "BA_ASSASSINCROSS", "BA_WHISTLE", "DC_SERVICEFORYOU", "DC_HUMMING", "DC_FORTUNEKISS", "DC_DONTFORGETME", "BD_ADAPTATION", "CG_MARIONETTE", "CR_DEVOTION";
+	setarray .k_nm$, "Heal", "Blessing", "Kyrie Eleison", "Status Recovery", "Pneuma", "Safety Wall", "Sanctuary", "Assumptio", "Lex Aeterna",
+		"Storm Gust", "Lord of Vermilion", "Meteor Storm", "Quagmire", "Fire Wall", "Ice Wall",
+		"Heaven's Drive", "Thunderstorm", "Land Protector", "Endow Fire", "Endow Water", "Endow Wind", "Endow Earth",
+		"Apple of Idun", "Poem of Bragi", "Assassin Cross of Sunset", "Whistle", "Service for You", "Humming", "Fortune's Kiss", "Don't Forget Me", "Stop", "Marionette Control", "Devotion";
+	setarray .k_mode, 0, 0, 0, 0, 1, 1, 1, 0, 2,
+		3, 3, 3, 3, 3, 3,
+		3, 3, 5, 0, 0, 0, 0,
+		6, 6, 6, 6, 6, 6, 6, 6, 7, 8, 9;
+	// 717 Blue Gemstone, 715 Yellow Gemstone; endows: 990 Red Blood, 991 Crystal Blue,
+	// 992 Wind of Verdure, 993 Green Live (rAthena db/pre-re/skill_db.yml ItemCost).
+	setarray .k_gem, 0, 0, 0, 0, 0, 717, 717, 0, 0,
+		0, 0, 0, 0, 0, 0,
+		0, 0, 717, 990, 991, 992, 993,
+		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0;
+	.k_gem2[17] = 715;	// Land Protector takes a Yellow Gemstone too
+	// Who can cast it, by class (L_CanUse): 1 Acolyte family (Priest, Monk), 2 Priest
+	// line, 3 High Priest, 4 Mage family (Mage, Wizard, Sage), 5 Wizard line, 6 Mage
+	// family or Priest line, 7 Wizard or Sage line, 8 Sage line, 9 Bard line, 10 Dancer
+	// line, 11 Bard or Dancer line, 12 Clown or Gypsy (Marionette), 13 Crusader line. The engine gives a companion its whole job tree at
+	// max level, so class says who has it; .k_max is the level when it can't be read.
+	setarray .k_who, 1, 1, 2, 2, 1, 6, 2, 3, 2,
+		5, 5, 5, 5, 4, 5,
+		7, 4, 8, 8, 8, 8, 8,
+		9, 9, 9, 9, 10, 10, 10, 10, 11, 12, 13;
+	setarray .k_max, 10, 10, 10, 1, 1, 10, 10, 5, 1,
+		10, 10, 10, 5, 10, 10,
+		5, 10, 5, 5, 5, 5, 5,
+		10, 10, 10, 10, 10, 10, 10, 10, 1, 1, 5;
+	// Songs: skill id, as the performer's dance status keeps it (SC_DANCING val1 & 0xFFFF).
+	.k_id[22] = 322;	// BA_APPLEIDUN
+	.k_id[23] = 321;	// BA_POEMBRAGI
+	.k_id[24] = 320;	// BA_ASSASSINCROSS
+	.k_id[25] = 319;	// BA_WHISTLE
+	.k_id[26] = 330;	// DC_SERVICEFORYOU
+	.k_id[27] = 327;	// DC_HUMMING
+	.k_id[28] = 329;	// DC_FORTUNEKISS
+	.k_id[29] = 328;	// DC_DONTFORGETME
 	end;
 
 // client/index.js sends "@clcmd <order> <key|click> [monster id]" when you press a CPO
-// slot on the F-bar. Each companion of yours gets the order's code for 6 s: four
-// harmless Rune Knight reuse waits as bits (1 Refresh, 2 Stormblast, 4 Crush Strike,
-// 8 Millennium Shield); the rule for that code (db/population_strategy.yml) picks who
-// answers by class. Codes 5-15 are each class's own, so other classes reuse them.
+// slot on the F-bar.
 OnCmd:
 	.@cmd$ = .@atcmd_parameters$[0];
 	.@how$ = .@atcmd_parameters$[1];
 	.@tgt = atoi(.@atcmd_parameters$[2]);
-	// Code 3 was Gather On Me (merged into Fall Back), code 4 Hold (now CPO: Stand By, the
-	// Orders tab's Stand By task, sent by the client as @clstand): both free.
-	setarray .@order$, "", "focus", "fallback", "-", "-", "heal", "buff", "kyrie", "cure",
-		"pneuma", "safetywall", "sanctuary", "assumptio", "lex", "resurrect";
-	.@code = 0;
-	for (.@i = 1; .@i < getarraysize(.@order$); .@i++) {
-		if (.@order$[.@i] == .@cmd$) {
-			.@code = .@i;
-			break;
-		}
-	}
-	if (!.@code) {
-		debugmes "[cpo-cmd] unknown order '" + .@cmd$ + "' from " + strcharinfo(0);
+	// 3.15.0: the client (re)loaded, after a login or a map change, and asks which
+	// command spells to show: L_Gather (companion_life) sends clgrp again on its next run.
+	if (.@cmd$ == "groups") {
+		@cl_grp$ = "";
 		end;
+	}
+	.@k = inarray(.k_cmd$[0], .@cmd$);
+	// Marker orders: each companion of yours gets the order's code for 6 s, four
+	// harmless Rune Knight reuse waits as bits (1 Refresh, 2 Stormblast, 4 Crush
+	// Strike, 8 Millennium Shield), and the rule for that code answers. Codes 3-13
+	// and 15 are free (3.15.0: 5-12 were the Priest's, now cast by script).
+	setarray .@order$, "", "focus", "fallback";
+	.@order$[14] = "resurrect";
+	.@code = 0;
+	if (.@k < 0) {
+		for (.@i = 1; .@i < getarraysize(.@order$); .@i++) {
+			if (.@order$[.@i] != "" && .@order$[.@i] == .@cmd$) {
+				.@code = .@i;
+				break;
+			}
+		}
+		if (!.@code) {
+			debugmes "[cpo-cmd] unknown order '" + .@cmd$ + "' from " + strcharinfo(0);
+			end;
+		}
 	}
 	.@me = getcharid(3);
 	// Your companions on this map, alive.
@@ -56,7 +123,32 @@ OnCmd:
 	// Click orders need a monster. getunittype gives the BL_ type (there is no
 	// UNITTYPE_MOB: an unknown name is a silent 0). Nested: || reads both sides and
 	// getunittype(0) warns.
-	if (.@cmd$ == "focus" || .@cmd$ == "lex") {
+	.@click = (.@cmd$ == "focus");
+	if (.@k >= 0)
+		.@click = (.k_mode[.@k] == 2);
+	// 3.15.0 (user: "press, then click where, like a real player"): the Wizard's spells
+	// are ground skills. Your click went to lua/commands.lua, which kept the cell as
+	// "<order>:<x>:<y>"; read it here (a moment's grace in case it lands just after).
+	.@gx = 0;
+	.@gy = 0;
+	if (.@k >= 0) {
+		if (.k_mode[.@k] == 3) {
+			for (.@t = 0; .@t < 5; .@t++) {
+				explode(.@gc$, modstore_get("char", "cmd.ground", ""), ":");
+				if (.@gc$[0] == .@cmd$)
+					break;
+				sleep2 200;
+			}
+			modstore_set "char", "cmd.ground", "";
+			if (.@gc$[0] != .@cmd$) {
+				dispbottom "[Companions] Press " + .k_nm$[.@k] + ", then click a spot on the ground.", 0xFFCC66;
+				end;
+			}
+			.@gx = atoi(.@gc$[1]);
+			.@gy = atoi(.@gc$[2]);
+		}
+	}
+	if (.@click) {
 		.@ok = 0;
 		if (.@tgt > 0)
 			.@ok = (getunittype(.@tgt) == BL_MOB);
@@ -65,79 +157,25 @@ OnCmd:
 			end;
 		}
 	}
-	if (.@cmd$ == "focus") {
-		// You go for it; the Focus rule makes everyone take your target.
-		unitattack .@me, .@tgt, 1;
-	}
-	if (.@cmd$ == "lex") {
-		// Lex Aeterna has one level in pre-re. The first Priest (High Priest and baby
-		// too) casts it, paying its own SP, from where it stands: out of its reach it
-		// doesn't walk over, and nothing happens.
-		for (.@i = 0; .@i < .@n; .@i++) {
-			.@ea = eaclass(readparam(Class, .@cn$[.@i])) & EAJ_UPPERMASK;
-			if (.@ea == EAJ_PRIEST) {
-				unitskilluseid .@c[.@i], "PR_LEXAETERNA", 1, .@tgt;
-				debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + strcharinfo(0) + " pressed lex (" + .@how$ + "): " + .@cn$[.@i] + " casts on " + .@tgt;
+	if (.@k >= 0) {
+		if (.k_mode[.@k] == 7)
+			goto L_Stop;
+		if (.k_mode[.@k] == 8)
+			goto L_Marionette;
+		if (.k_mode[.@k] == 9)
+			goto L_Devotion;
+		// An endow goes on your weapon: none in hand, nothing to endow.
+		if (compare(.@cmd$, "endow")) {
+			if (getequipid(EQI_HAND_R) <= 0) {
+				dispbottom "[Companions] Hold a weapon first: " + .k_nm$[.@k] + " goes on your weapon.", 0xFFCC66;
 				end;
 			}
 		}
-		dispbottom "[Companions] No Priest with you for Lex Aeterna.", 0xFFCC66;
-		end;
+		goto L_Cast;	// goto, not callsub: a callsub starts with empty .@ variables
 	}
-	if (.@cmd$ == "sanctuary") {
-		// 3.14.6 (user: "it's my order, not the AI's"): the first Priest casts it herself by
-		// script, on the cell you stood on. The engine's rule path refuses any Sanctuary that
-		// would heal a monster (a Skeggiold beside you = never); this is rAthena's own player
-		// path: her real cast time, 15+3*lv SP and a Blue Gemstone, range 9, line of sight.
-		// Mid-cast she can't start another: it tries every 0.5 s for 6 s, detached (your own
-		// clicks and commands stay free), and stops once a gem is spent (no second cast).
-		getmapxy(.@m$, .@x, .@y, BL_PC);
-		.@w = -1;
-		for (.@i = 0; .@i < .@n; .@i++) {
-			if ((eaclass(readparam(Class, .@cn$[.@i])) & EAJ_UPPERMASK) == EAJ_PRIEST) {
-				.@w = .@i;
-				break;
-			}
-		}
-		if (.@w < 0) {
-			dispbottom "[Companions] No Priest with you for Sanctuary.", 0xFFCC66;
-			end;
-		}
-		.@aid = .@c[.@w];
-		.@nm$ = .@cn$[.@w];
-		.@lv = 10;	// her own level below; 10 only if it can't be read
-		if (attachrid(.@aid, 0)) {
-			.@lv = getskilllv("PR_SANCTUARY");
-			attachrid .@me;
-		}
-		.@pm$ = "";
-		getmapxy(.@pm$, .@px, .@py, BL_PC, .@aid);
-		.@why$ = "";
-		if (.@lv < 1)
-			.@why$ = "I never learned Sanctuary.";
-		else if (countitem(717, .@aid) < 1)
-			.@why$ = "I'm out of Blue Gemstones!";
-		else if (readparam(SP, .@nm$) < 15 + 3 * .@lv)
-			.@why$ = "Not enough SP for Sanctuary!";
-		else if (.@pm$ != .@m$ || distance(.@px, .@py, .@x, .@y) > 9)
-			.@why$ = "Too far! Let me get closer.";
-		if (.@why$ != "") {
-			unittalk .@aid, .@nm$ + " : " + .@why$;
-			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + strcharinfo(0) + " pressed sanctuary (" + .@how$ + "): " + .@nm$ + " can't: " + .@why$;
-			end;
-		}
-		.@who$ = strcharinfo(0);
-		.@g0 = countitem(717, .@aid);
-		debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed sanctuary (" + .@how$ + "): " + .@nm$ + " casts Lv " + .@lv + " at " + .@x + "," + .@y;
-		detachrid;
-		for (.@t = 0; .@t < 12; .@t++) {
-			if (countitem(717, .@aid) < .@g0 || readparam(HP, .@nm$) <= 0)
-				break;
-			unitskillusepos .@aid, "PR_SANCTUARY", .@lv, .@x, .@y;
-			sleep 500;
-		}
-		debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " sanctuary for " + .@who$ + ": " + (countitem(717, .@aid) < .@g0 ? .@nm$ + " cast it (a gem spent)" : "no cast landed in 6 s (" + .@nm$ + " busy, blocked line, or knocked out)");
-		end;
+	if (.@cmd$ == "focus") {
+		// You go for it; the Focus rule makes everyone take your target.
+		unitattack .@me, .@tgt, 1;
 	}
 	// These waits can't be taken off by script (sc_end refuses NoClearbuff+NoForcedEnd),
 	// but starting one again replaces its timer: a bit that must be off gets 1 ms and
@@ -149,6 +187,769 @@ OnCmd:
 	}
 	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + strcharinfo(0) + " pressed " + .@cmd$ + " (" + .@how$ + "), code " + .@code + " on " + .@n + " companion(s)";
 	end;
+
+// Spell .@k (index in .k_*), monster .@tgt for click spells. Reached by goto from
+// OnCmd, so it has OnCmd's .@c / .@cn$ / .@n / .@me / .@how$ (a callsub would not).
+//
+// Who casts: of the companions whose class has the spell (L_CanUse), one that can pay
+// for it, the nearest to where it lands; none can = the nearest says why. Then, detached
+// (your own clicks and commands stay free), every 0.5 s for 8 s: out of reach (9
+// cells) it walks to the edge of its reach; in reach it casts. Mid-cast or busy, a
+// try is refused and the next one comes. Done once its SP (or gemstone) drops by the
+// cost. A ground spell lands on the cell you clicked (.@gx/.@gy), as a player's would.
+L_Cast:
+	.@mode = .k_mode[.@k];
+	.@sname$ = .k_nm$[.@k];
+	.@gem = .k_gem[.@k];
+	explode(.@sk$, .k_sk$[.@k], ",");
+	.@nsk = getarraysize(.@sk$);
+	.@who$ = strcharinfo(0);
+	getmapxy(.@m$, .@x, .@y, BL_PC);
+	.@sp = callsub(L_Spot, .@mode, .@tgt, .@who$, .@gx, .@gy);
+	.@tx = .@sp / 1000;
+	.@ty = .@sp % 1000;
+	.@w = -1;
+	.@wd = 999;
+	.@r = -1;	// the nearest that learned it but can't, for the reason
+	.@rd = 999;
+	.@read$ = "";
+	for (.@i = 0; .@i < .@n; .@i++) {
+		.@cls = readparam(Class, .@cn$[.@i]);
+		if (!callsub(L_CanUse, .k_who[.@k], .@cls))
+			continue;
+		// Its own level when it can be read (3.15.0 test: the read gave 0 on every
+		// companion, so the class's max level, which the engine grants, stands in).
+		.@att = attachrid(.@c[.@i], 1);
+		.@lv = 0;
+		if (.@att) {
+			.@lv = getskilllv(.@sk$[0]);
+			attachrid .@me;
+		}
+		.@read$ += " " + .@cn$[.@i] + ":" + .@att + "/" + .@lv;
+		if (.@lv < 1)
+			.@lv = .k_max[.@k];
+		.@pm$ = "";
+		getmapxy(.@pm$, .@px, .@py, BL_PC, .@cn$[.@i]);
+		.@d = distance(.@px, .@py, .@tx, .@ty);
+		.@why$ = "";
+		// Nested: && reads both sides, and countitem(0) is an error.
+		.@gems = 1;
+		if (.@gem)
+			.@gems = countitem(.@gem, .@c[.@i]);
+		.@gems2 = 1;
+		if (.k_gem2[.@k])
+			.@gems2 = countitem(.k_gem2[.@k], .@c[.@i]);
+		// A song needs an instrument or a whip in hand (pre-re skill_db: Musical, Whip).
+		.@wt = W_MUSICAL;
+		if (.@mode == 6) {
+			if (attachrid(.@c[.@i], 1)) {
+				.@eq = getequipid(EQI_HAND_R);
+				.@wt = -1;
+				if (.@eq > 0)
+					.@wt = getiteminfo(.@eq, ITEMINFO_SUBTYPE);
+				attachrid .@me;
+			}
+		}
+		if (.@pm$ != .@m$ || .@d > 25)
+			.@why$ = "I can't reach that from here!";
+		else if (.@gems < 1)
+			.@why$ = "I'm out of " + getitemname(.@gem) + "s!";
+		else if (.@gems2 < 1)
+			.@why$ = "I'm out of " + getitemname(.k_gem2[.@k]) + "s!";
+		else if (.@wt != W_MUSICAL && .@wt != W_WHIP)
+			.@why$ = "I need an instrument or a whip in hand to play that!";
+		else if (readparam(SP, .@cn$[.@i]) < callsub(L_SpCost, .@sk$[0], .@lv))
+			.@why$ = "Not enough SP for " + .@sname$ + "!";
+		// Songs: already playing it on your order = nothing to do. Two performers: the
+		// one not on an order yet takes the new song, so both play.
+		if (.@why$ == "" && .@mode == 6) {
+			if (getd("$@cpo_song_" + .@c[.@i] + "$") == .k_cmd$[.@k]) {
+				// Only when the song is really on (11-28: Avadro said so while she wasn't
+				// dancing); else this press starts the order afresh (the old loop stops).
+				.@on = 0;
+				if (attachrid(.@c[.@i], 1)) {
+					.@on = ((getstatus(SC_DANCING, 1) & 0xFFFF) == .k_id[.@k]);
+					attachrid .@me;
+				}
+				if (.@on) {
+					unittalk .@c[.@i], .@cn$[.@i] + " : I'm already playing " + .@sname$ + " for you!";
+					end;
+				}
+			}
+			if (getd("$@cpo_song_" + .@c[.@i] + "$") != "")
+				.@d += 100;
+		}
+		if (.@why$ == "") {
+			if (.@d < .@wd) {
+				.@w = .@i;
+				.@wd = .@d;
+				.@wlv = .@lv;
+			}
+		} else if (.@d < .@rd) {
+			.@r = .@i;
+			.@rd = .@d;
+			.@rwhy$ = .@why$;
+		}
+	}
+	if (.@w < 0) {
+		if (.@r < 0) {
+			dispbottom "[Companions] Nobody with you can cast " + .@sname$ + ".", 0xFFCC66;
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed " + .k_cmd$[.@k] + " (" + .@how$ + "): nobody can cast " + .@sname$ + " (" + .@n + " with you)";
+		} else {
+			unittalk .@c[.@r], .@cn$[.@r] + " : " + .@rwhy$;
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed " + .k_cmd$[.@k] + " (" + .@how$ + "): " + .@cn$[.@r] + " can't: " + .@rwhy$;
+		}
+		end;
+	}
+	.@aid = .@c[.@w];
+	.@nm$ = .@cn$[.@w];
+	// The level of each spell in the list (Buff: Blessing, then Increase AGI).
+	.@sl[0] = .@wlv;
+	for (.@s = 1; .@s < .@nsk; .@s++)
+		.@sl[.@s] = 10;	// Buff's Increase AGI: max when it can't be read
+	if (.@nsk > 1 && attachrid(.@aid, 1)) {
+		for (.@s = 1; .@s < .@nsk; .@s++) {
+			.@v = getskilllv(.@sk$[.@s]);
+			if (.@v > 0)
+				.@sl[.@s] = .@v;
+		}
+		attachrid .@me;
+	}
+	// 3.15.0 (user's pick after tests 6-8): the Wizard's ground spells are cast from where
+	// it stands, on the cell you clicked (rAthena's ignore-range flag). Walking a companion
+	// out to a spot fought the engine's follow every turn (back and forth, casts cut off),
+	// and the engine won't pause a companion's AI for a script (population_hold refuses).
+	// A new press on the same companion takes over: the older loop sees the number change
+	// and stops ($@cpo_seq_<aid>; three quick presses had run three loops at once).
+	if (.@mode == 6)
+		goto L_SongGo;
+	.@seq = getd("$@cpo_seq_" + .@aid) + 1;
+	setd "$@cpo_seq_" + .@aid, .@seq;
+	.@farcast = (.@mode == 3 || .@mode == 5);
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed " + .k_cmd$[.@k] + " (" + .@how$ + "): " + .@nm$ + " casts " + .@sname$ + " Lv " + .@wlv + " (" + .@wd + " cells off; read attach/lv:" + .@read$ + ")";	detachrid;
+	.@log$ = "";
+	.@over = 0;
+	for (.@s = 0; .@s < .@nsk && !.@over; .@s++) {
+		.@lv = .@sl[.@s];
+		if (.@lv < 1)
+			continue;
+		.@cost = callsub(L_SpCost, .@sk$[.@s], .@lv);
+		.@need = max(1, .@cost / 2);
+		.@prev = readparam(SP, .@nm$);
+		if (.@prev < .@cost) {
+			.@log$ += " " + .@sk$[.@s] + ":no SP";
+			continue;
+		}
+		// 3.15.0 test 4: an order given every 0.5 s cast again each time the last cast
+		// ended (Fire Wall 3 times), and a walk ordered every 0.5 s jammed ("already
+		// forced to walk"). Now: the cast is ordered ONCE, then left alone for its cast
+		// time (DEX-reduced, pre-re: 150 DEX = instant) + 1 s; one more try only if
+		// nothing was cast. Landed = SP fell at once between two looks (SP goes at the end
+		// of a cast; regen and potions only add, which hid a 15 s Storm Gust before).
+		.@ct = callsub(L_CastMs, .@sk$[.@s], .@lv) * (150 - min(150, readparam(bDex, .@nm$))) / 150 + 1000;
+		.@g0 = 0;
+		if (.@gem)
+			.@g0 = countitem(.@gem, .@aid);
+		.@done = 0;
+		.@walked = 0;
+		.@tries = 0;
+		.@wait = 0;
+		.@lx = -1;
+		.@ly = -1;
+		.@still = 0;
+		for (.@t = 0; .@t < 80 && !.@done; .@t++) {	// 40 s at most
+			if (readparam(HP, .@nm$) <= 0)
+				break;
+			if (getd("$@cpo_seq_" + .@aid) != .@seq) {
+				.@over = 1;	// a newer press took over
+				break;
+			}
+			if (.@mode == 2 && !unitexists(.@tgt))
+				break;	// the monster is gone
+			if (.@wait <= 0) {
+				if (.@tries >= 2)
+					break;	// asked twice, nothing cast
+				.@sp = callsub(L_Spot, .@mode, .@tgt, .@who$, .@gx, .@gy);
+				.@tx = .@sp / 1000;
+				.@ty = .@sp % 1000;
+				getmapxy(.@pm$, .@px, .@py, BL_PC, .@nm$);
+				.@dx = .@px - .@tx;
+				.@dy = .@py - .@ty;
+				if (!.@farcast && max(.@dx, -.@dx, .@dy, -.@dy) > 9) {
+					// Out of reach (only the spells on you or your cell now; the Wizard's cast
+					// from where it stands): 9 cells, measured as rAthena does (the larger of
+					// the x and y gaps). Walk to 6 cells off the spot, on the line to it. Ordered once, and again
+					// only when it stood still two looks in a row (a wall, a fight), 12 s at
+					// most. USW_FORCE_STOP first, always: a walk cut short leaves rAthena's
+					// forced-walk flag set and unitwalk refuses until it's cleared.
+					if (.@t >= 24)
+						break;
+					if (.@px == .@lx && .@py == .@ly)
+						.@still++;
+					else
+						.@still = 0;
+					if (!.@walked || .@still >= 2) {
+						.@still = 0;
+						.@d = distance(.@px, .@py, .@tx, .@ty);
+						.@wx = .@tx + .@dx * 6 / .@d;
+						.@wy = .@ty + .@dy * 6 / .@d;
+						if (!checkcell(.@pm$, .@wx, .@wy, cell_chkpass)) {
+							.@wx = .@tx;
+							.@wy = .@ty;
+						}
+						unitstopwalk .@aid, USW_FORCE_STOP;
+						unitwalk .@aid, .@wx, .@wy;
+						.@walked++;
+					}
+					.@lx = .@px;
+					.@ly = .@py;
+				} else {
+					if (.@mode == 0)
+						unitskilluseid .@aid, .@sk$[.@s], .@lv, .@me;
+					else if (.@mode == 2)
+						unitskilluseid .@aid, .@sk$[.@s], .@lv, .@tgt;
+					else if (.@farcast)
+						unitskillusepos .@aid, .@sk$[.@s], .@lv, .@tx, .@ty, 0, 0, 0, 1;	// ignore range
+					else
+						unitskillusepos .@aid, .@sk$[.@s], .@lv, .@tx, .@ty;
+					.@tries++;
+					.@wait = .@ct;
+				}
+			}
+			sleep 500;
+			.@wait -= 500;
+			if (.@gem) {
+				.@done = (countitem(.@gem, .@aid) < .@g0);
+			} else {
+				.@now = readparam(SP, .@nm$);
+				.@done = (.@tries > 0 && .@prev - .@now >= .@need);	// not its own casts before our order
+				.@prev = .@now;
+			}
+		}
+		.@log$ += " " + .@sk$[.@s] + ":" + (.@done ? "landed" : "no cast") + " (" + .@tries + " order" + (.@tries == 1 ? "" : "s") + (.@walked ? ", walked in" : "") + ")";
+	}
+	if (.@over)
+		.@log$ += " (a newer press took over)";
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .k_cmd$[.@k] + " for " + .@who$ + " by " + .@nm$ + ":" + .@log$;
+	end;
+
+// 3.15.1 (user: "when the player COMMANDS the companion, it takes first priority"): a
+// song you order keeps playing until you press Stop or order another one. Reached by
+// goto from L_Cast with .@aid / .@nm$ / .@wlv / .@k chosen.
+//
+// Pre-re rules (rAthena status.cpp / skill.cpp): while performing, no new song starts;
+// only Adaptation (BD_ADAPTATION) ends one, and it's refused in a song's first 3 s and
+// last 5 s. So every 1.5 s this looks at what it's playing (SC_DANCING val1): the
+// ordered song = fine; another song = Adaptation (retried until it's allowed); none
+// (it ended, ran out, or never started) = play it again once SP allows. Before the
+// first song a performer more than 3 cells from you walks to you, so you're inside it.
+// 11-28 (user): ordered song = support mode; no order = attack mode, and the engine never
+// picks a song itself (db/population_strategy.yml Bard/Dancer Ban). The
+// loop ends on Stop or another order ($@cpo_seq_<aid> changes), the companion leaving,
+// or you logging out.
+L_SongGo:
+	.@sid = .k_id[.@k];
+	.@lv = .@wlv;
+	.@cost = callsub(L_SpCost, .@sk$[0], .@lv);
+	.@seq = getd("$@cpo_seq_" + .@aid) + 1;
+	setd "$@cpo_seq_" + .@aid, .@seq;
+	setd "$@cpo_song_" + .@aid + "$", .k_cmd$[.@k];
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed " + .k_cmd$[.@k] + " (" + .@how$ + "): " + .@nm$ + " plays " + .@sname$ + " Lv " + .@lv;
+	unittalk .@aid, .@nm$ + " : " + .@sname$ + ", coming right up!";
+	// 11-28: a Marionette Control already on (cast by the engine before it was banned)
+	// lets its caster use no other skill (rAthena status.cpp): end it first.
+	.@mar = 0;
+	if (attachrid(.@aid, 1)) {
+		.@mar = getstatus(SC_MARIONETTE) + getstatus(SC_MARIONETTE2);
+		detachrid;
+	}
+	if (.@mar) {
+		sc_end SC_MARIONETTE, .@aid;
+		sc_end SC_MARIONETTE2, .@aid;
+		debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@nm$ + " was tied up in Marionette Control: ended it";
+	}
+	detachrid;
+	.@walked = 0;
+	.@said = 0;
+	.@plays = 0;
+	.@amps = 0;
+	while (getd("$@cpo_seq_" + .@aid) == .@seq) {
+		if (!isloggedin(.@me))
+			break;
+		if (rid2name(.@aid) == "")
+			break;	// dismissed
+		if (readparam(HP, .@nm$) > 0) {
+			.@cur = 0;
+			if (attachrid(.@aid, 1)) {
+				.@cur = getstatus(SC_DANCING, 1) & 0xFFFF;
+				detachrid;
+			}
+			if (.@cur == .@sid) {
+				.@walked = 0;
+				.@said = 0;
+			} else if (.@cur > 0) {
+				unitskilluseid .@aid, "BD_ADAPTATION", 1, .@aid;	// another song: end it first
+				.@amps++;
+			} else {
+				.@pm$ = "";
+				.@om$ = "";
+				getmapxy(.@pm$, .@px, .@py, BL_PC, .@nm$);
+				getmapxy(.@om$, .@ox, .@oy, BL_PC, .@who$);
+				.@far = 0;
+				if (.@pm$ == .@om$)
+					.@far = max(.@px - .@ox, .@ox - .@px, .@py - .@oy, .@oy - .@py);
+				if (.@far > 3 && .@walked < 2) {
+					unitstopwalk .@aid, USW_FORCE_STOP;
+					unitwalk .@aid, .@ox, .@oy;
+					.@walked++;
+				} else if (readparam(SP, .@nm$) >= .@cost) {
+					unitskilluseid .@aid, .@sk$[0], .@lv, .@aid;
+					.@plays++;
+				} else if (!.@said) {
+					unittalk .@aid, .@nm$ + " : Out of SP... I'll play " + .@sname$ + " again once I catch my breath.";
+					.@said = 1;
+				}
+			}
+		}
+		sleep 1500;
+	}
+	.@why$ = "a newer order";
+	if (getd("$@cpo_seq_" + .@aid) == .@seq) {
+		// Ended here (you left, it was dismissed): take the order away.
+		.@why$ = "you or it left";
+		setd "$@cpo_song_" + .@aid + "$", "";
+	}
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .k_cmd$[.@k] + " by " + .@nm$ + " ended (" + .@why$ + "): played " + .@plays + "x, " + .@amps + " Adaptation tries";
+	end;
+
+// Stop: every Bard/Dancer with you ends its song and goes back to attack mode. Adaptation
+// is refused in a song's first 3 s and last 5 s, so it's tried every second for 15 s
+// (11-28: 8 s wasn't always enough).
+L_Stop:
+	.@np = 0;
+	for (.@i = 0; .@i < .@n; .@i++) {
+		if (!callsub(L_CanUse, 11, readparam(Class, .@cn$[.@i])))
+			continue;
+		.@pa[.@np] = .@c[.@i];
+		.@pn$[.@np] = .@cn$[.@i];
+		.@ps[.@np] = getd("$@cpo_seq_" + .@c[.@i]) + 1;
+		setd "$@cpo_seq_" + .@c[.@i], .@ps[.@np];
+		setd "$@cpo_song_" + .@c[.@i] + "$", "";
+		.@np++;
+	}
+	if (!.@np) {
+		dispbottom "[Companions] No Bard or Dancer with you.", 0xFFCC66;
+		end;
+	}
+	.@who$ = strcharinfo(0);
+	.@playing = 0;
+	.@cut = 0;
+	for (.@i = 0; .@i < .@np; .@i++) {
+		.@mar = 0;
+		if (attachrid(.@pa[.@i], 1)) {
+			if (getstatus(SC_DANCING, 1) & 0xFFFF)
+				.@playing++;
+			.@mar = getstatus(SC_MARIONETTE);
+			attachrid .@me;
+		}
+		// Stop also cuts Marionette Me (11-28).
+		if (.@mar) {
+			sc_end SC_MARIONETTE, .@pa[.@i];
+			sc_end SC_MARIONETTE2, .@me;
+			unittalk .@pa[.@i], .@pn$[.@i] + " : Strings cut!";
+			.@cut++;
+		}
+	}
+	if (!.@playing && !.@cut)
+		dispbottom "[Companions] Nobody is playing right now.", 0xFFCC66;
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed stopsong (" + .@how$ + "): " + .@np + " performer(s), " + .@playing + " playing";
+	if (!.@playing)
+		end;
+	detachrid;
+	for (.@t = 0; .@t < 15; .@t++) {
+		.@left = 0;
+		for (.@i = 0; .@i < .@np; .@i++) {
+			if (.@pa[.@i] == 0)
+				continue;
+			// A song ordered after this Stop is that order's business now.
+			if (getd("$@cpo_seq_" + .@pa[.@i]) != .@ps[.@i] || rid2name(.@pa[.@i]) == "") {
+				.@pa[.@i] = 0;
+				continue;
+			}
+			.@cur = 0;
+			if (attachrid(.@pa[.@i], 1)) {
+				.@cur = getstatus(SC_DANCING, 1) & 0xFFFF;
+				detachrid;
+			}
+			if (!.@cur) {
+				if (.@t == 0)
+					.@pa[.@i] = 0;	// wasn't playing
+				else {
+					unittalk .@pa[.@i], .@pn$[.@i] + " : Alright, I'll rest my hands.";
+					.@pa[.@i] = 0;
+				}
+				continue;
+			}
+			unitskilluseid .@pa[.@i], "BD_ADAPTATION", 1, .@pa[.@i];
+			.@left++;
+		}
+		if (!.@left)
+			break;
+		sleep 1000;
+	}
+	end;
+
+// 11-28 (user): Marionette Me. A Clown or Gypsy with you links to you with Marionette
+// Control: half its base stats are added to yours (up to the server's stat cap) and
+// taken from it, and it can use no other skill meanwhile (rAthena marionettecontrol.cpp,
+// status.cpp). A toggle: pressed while linked to you = the strings are cut (so is Stop
+// the Song). It also ends by itself beyond 7 cells or on a map change. Refused (rAthena):
+// you cursed or in Quagmire, or you a Bard/Dancer of the performer's own sex. A performer
+// on a song order is left to it (Stop the Song first).
+L_Marionette:
+	.@who$ = strcharinfo(0);
+	getmapxy(.@m$, .@x, .@y, BL_PC);
+	// Already linked to you: cut it.
+	for (.@i = 0; .@i < .@n; .@i++) {
+		if (!callsub(L_CanUse, 12, readparam(Class, .@cn$[.@i])))
+			continue;
+		.@on = 0;
+		if (attachrid(.@c[.@i], 1)) {
+			.@on = (getstatus(SC_MARIONETTE) && getstatus(SC_MARIONETTE, 1) == .@me);
+			attachrid .@me;
+		}
+		if (.@on) {
+			sc_end SC_MARIONETTE, .@c[.@i];
+			sc_end SC_MARIONETTE2, .@me;
+			unittalk .@c[.@i], .@cn$[.@i] + " : Strings cut! Back to my bow.";
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed marionette (" + .@how$ + "): " + .@cn$[.@i] + " cut the strings";
+			end;
+		}
+	}
+	.@w = -1;
+	.@wd = 999;
+	.@r = -1;
+	.@rd = 999;
+	.@mysex = readparam(Sex);
+	.@mybd = callsub(L_CanUse, 11, readparam(Class));
+	for (.@i = 0; .@i < .@n; .@i++) {
+		.@cls = readparam(Class, .@cn$[.@i]);
+		if (!callsub(L_CanUse, 12, .@cls))
+			continue;
+		.@pm$ = "";
+		getmapxy(.@pm$, .@px, .@py, BL_PC, .@cn$[.@i]);
+		.@d = max(.@px - .@x, .@x - .@px, .@py - .@y, .@y - .@py);
+		.@busy = 0;
+		.@tied = 0;
+		if (attachrid(.@c[.@i], 1)) {
+			.@busy = getstatus(SC_DANCING);
+			.@tied = getstatus(SC_MARIONETTE) + getstatus(SC_MARIONETTE2);
+			attachrid .@me;
+		}
+		.@why$ = "";
+		if (.@pm$ != .@m$ || .@d > 7)
+			.@why$ = "Come within 7 cells of me for that!";
+		else if (getd("$@cpo_song_" + .@c[.@i] + "$") != "" || .@busy)
+			.@why$ = "I'm in the middle of a song. Stop the Song first!";
+		else if (.@tied)
+			.@why$ = "My strings are tied up already!";
+		else if (readparam(SP, .@cn$[.@i]) < 100)
+			.@why$ = "Not enough SP for Marionette Control!";
+		else if (.@mybd && readparam(Sex, .@cn$[.@i]) == .@mysex)
+			.@why$ = "It won't work between two performers of the same sex!";
+		if (.@why$ == "") {
+			if (.@d < .@wd) {
+				.@w = .@i;
+				.@wd = .@d;
+			}
+		} else if (.@d < .@rd) {
+			.@r = .@i;
+			.@rd = .@d;
+			.@rwhy$ = .@why$;
+		}
+	}
+	if (.@w < 0) {
+		if (.@r < 0) {
+			dispbottom "[Companions] No Clown or Gypsy with you: only they know Marionette Control.", 0xFFCC66;
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed marionette (" + .@how$ + "): no Clown or Gypsy";
+		} else {
+			unittalk .@c[.@r], .@cn$[.@r] + " : " + .@rwhy$;
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed marionette (" + .@how$ + "): " + .@cn$[.@r] + " can't: " + .@rwhy$;
+		}
+		end;
+	}
+	if (getstatus(SC_CURSE) || getstatus(SC_QUAGMIRE)) {
+		unittalk .@c[.@w], .@cn$[.@w] + " : The strings won't hold on you while you're cursed or in a Quagmire!";
+		end;
+	}
+	if (getstatus(SC_MARIONETTE2)) {
+		unittalk .@c[.@w], .@cn$[.@w] + " : Someone's strings are on you already!";
+		end;
+	}
+	.@aid = .@c[.@w];
+	.@nm$ = .@cn$[.@w];
+	unitskilluseid .@aid, "CG_MARIONETTE", 1, .@me;
+	sleep2 1000;
+	.@ok = getstatus(SC_MARIONETTE2);
+	if (.@ok)
+		unittalk .@aid, .@nm$ + " : Strings on! My strength is yours.";
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed marionette (" + .@how$ + "): " + .@nm$ + (.@ok ? " linked to you" : " cast it, but no link (refused)");
+	end;
+
+// 11-28 (user): Devotion Me. A Crusader with you takes the hits meant for you
+// (CR_DEVOTION) and keeps it up: Devotion lasts 90 s at Lv 5, so this renews it with
+// under 20 s left, until you press again (a toggle, like Marionette Me). rAthena
+// sacrifice.cpp refuses: base levels more than devotion_level_difference apart (10),
+// you a Crusader, you devoted by someone else, its 5 slots full. It breaks by itself
+// beyond its range (11 cells at Lv 5); the loop casts it again once back in reach.
+// $@cpo_dev_<aid> = the account it guards; $@cpo_seq_<aid> ends the loop (as songs).
+L_Devotion:
+	.@who$ = strcharinfo(0);
+	getmapxy(.@m$, .@x, .@y, BL_PC);
+	for (.@i = 0; .@i < .@n; .@i++) {
+		if (getd("$@cpo_dev_" + .@c[.@i]) == .@me) {
+			setd "$@cpo_seq_" + .@c[.@i], getd("$@cpo_seq_" + .@c[.@i]) + 1;
+			setd "$@cpo_dev_" + .@c[.@i], 0;
+			if (getstatus(SC_DEVOTION)) {
+				if (getstatus(SC_DEVOTION, 1) == .@c[.@i])
+					sc_end SC_DEVOTION;
+			}
+			unittalk .@c[.@i], .@cn$[.@i] + " : Understood, you're on your own. Careful out there.";
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed devotion (" + .@how$ + "): " + .@cn$[.@i] + " stops guarding you";
+			end;
+		}
+	}
+	if ((eaclass(readparam(Class)) & EAJ_UPPERMASK) == EAJ_CRUSADER) {
+		dispbottom "[Companions] A Crusader can't be devoted to.", 0xFFCC66;
+		end;
+	}
+	if (getstatus(SC_DEVOTION)) {
+		dispbottom "[Companions] Someone's Devotion is on you already.", 0xFFCC66;
+		end;
+	}
+	.@gap = getbattleflag("devotion_level_difference");
+	.@mylv = readparam(BaseLevel);
+	.@w = -1;
+	.@wd = 999;
+	.@r = -1;
+	.@rd = 999;
+	for (.@i = 0; .@i < .@n; .@i++) {
+		if (!callsub(L_CanUse, 13, readparam(Class, .@cn$[.@i])))
+			continue;
+		.@pm$ = "";
+		getmapxy(.@pm$, .@px, .@py, BL_PC, .@cn$[.@i]);
+		.@d = max(.@px - .@x, .@x - .@px, .@py - .@y, .@y - .@py);
+		.@lv = 0;
+		if (attachrid(.@c[.@i], 1)) {
+			.@lv = getskilllv("CR_DEVOTION");
+			attachrid .@me;
+		}
+		if (.@lv < 1)
+			.@lv = 5;
+		.@lg = readparam(BaseLevel, .@cn$[.@i]) - .@mylv;
+		.@why$ = "";
+		if (.@pm$ != .@m$ || .@d > 6 + .@lv)
+			.@why$ = "Come within " + (6 + .@lv) + " cells of me for that!";
+		else if (max(.@lg, -.@lg) > .@gap)
+			.@why$ = "Our levels are too far apart for Devotion (" + .@gap + " at most)!";
+		else if (readparam(SP, .@cn$[.@i]) < 25)
+			.@why$ = "Not enough SP for Devotion!";
+		if (.@why$ == "") {
+			if (.@d < .@wd) {
+				.@w = .@i;
+				.@wd = .@d;
+				.@wlv = .@lv;
+			}
+		} else if (.@d < .@rd) {
+			.@r = .@i;
+			.@rd = .@d;
+			.@rwhy$ = .@why$;
+		}
+	}
+	if (.@w < 0) {
+		if (.@r < 0) {
+			dispbottom "[Companions] No Crusader with you: only they know Devotion.", 0xFFCC66;
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed devotion (" + .@how$ + "): no Crusader";
+		} else {
+			unittalk .@c[.@r], .@cn$[.@r] + " : " + .@rwhy$;
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed devotion (" + .@how$ + "): " + .@cn$[.@r] + " can't: " + .@rwhy$;
+		}
+		end;
+	}
+	.@aid = .@c[.@w];
+	.@nm$ = .@cn$[.@w];
+	.@lv = .@wlv;
+	.@seq = getd("$@cpo_seq_" + .@aid) + 1;
+	setd "$@cpo_seq_" + .@aid, .@seq;
+	setd "$@cpo_dev_" + .@aid, .@me;
+	unittalk .@aid, .@nm$ + " : I'll take the blows for you. Stay close!";
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed devotion (" + .@how$ + "): " + .@nm$ + " guards you (Lv " + .@lv + ")";
+	detachrid;
+	.@casts = 0;
+	.@wait = 0;
+	.@said = 0;
+	while (getd("$@cpo_seq_" + .@aid) == .@seq) {
+		if (!isloggedin(.@me) || rid2name(.@aid) == "")
+			break;
+		if (.@wait > 0)
+			.@wait -= 2000;
+		else if (readparam(HP, .@nm$) > 0 && readparam(HP, .@who$) > 0) {
+			.@on = 0;
+			.@left = 0;
+			if (attachrid(.@me, 1)) {
+				if (getstatus(SC_DEVOTION)) {
+					.@on = -1;
+					if (getstatus(SC_DEVOTION, 1) == .@aid)
+						.@on = 1;
+					.@left = getstatus(SC_DEVOTION, 5);
+				}
+				detachrid;
+			}
+			if (.@on < 0)
+				break;	// someone else's Devotion took you
+			if (!.@on || .@left < 20000) {
+				.@pm$ = "";
+				.@om$ = "";
+				getmapxy(.@pm$, .@px, .@py, BL_PC, .@nm$);
+				getmapxy(.@om$, .@ox, .@oy, BL_PC, .@who$);
+				.@d = 99;
+				if (.@pm$ == .@om$)
+					.@d = max(.@px - .@ox, .@ox - .@px, .@py - .@oy, .@oy - .@py);
+				if (.@d <= 6 + .@lv && readparam(SP, .@nm$) >= 25) {
+					unitskilluseid .@aid, "CR_DEVOTION", .@lv, .@me;
+					.@casts++;
+					.@wait = 4000;	// its 3 s cast
+					.@said = 0;
+				} else if (!.@said && readparam(SP, .@nm$) < 25) {
+					unittalk .@aid, .@nm$ + " : Out of SP... I'll guard you again once I catch my breath.";
+					.@said = 1;
+				}
+			}
+		}
+		sleep 2000;
+	}
+	.@why$ = "a newer order";
+	if (getd("$@cpo_seq_" + .@aid) == .@seq) {
+		.@why$ = "you or it left, or another Devotion";
+		setd "$@cpo_dev_" + .@aid, 0;
+	}
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " devotion by " + .@nm$ + " ended (" + .@why$ + "): cast " + .@casts + "x";
+	end;
+
+// Where spell mode getarg(0) lands now, as x * 1000 + y (a callsub's .@ don't come
+// back, and @ variables need a player: this runs detached too): mode 3 the clicked
+// cell (getarg(3), getarg(4)); 2 the monster getarg(1) (getunitdata); else your cell,
+// by your name getarg(2) (getmapxy takes a name, not an account id).
+L_Spot:
+	.@md = getarg(0);
+	if (.@md == 3)
+		return getarg(3) * 1000 + getarg(4);
+	if (.@md == 2) {
+		getunitdata getarg(1), .@ud;
+		return .@ud[UMOB_X] * 1000 + .@ud[UMOB_Y];
+	}
+	getmapxy(.@om$, .@ox, .@oy, BL_PC, getarg(2));
+	return .@ox * 1000 + .@oy;
+
+// Can class getarg(1) cast a spell of group getarg(0) (.k_who)? Transcendent and baby
+// count as their class. Nested ifs: && and || read both sides.
+L_CanUse:
+	.@g = getarg(0);
+	.@ea = eaclass(getarg(1));
+	.@base = .@ea & EAJ_BASEMASK;
+	.@line = .@ea & EAJ_UPPERMASK;
+	if (.@g == 1)
+		return (.@base == EAJ_ACOLYTE);
+	if (.@g == 2)
+		return (.@line == EAJ_PRIEST);
+	if (.@g == 3)
+		return (getarg(1) == 4009);	// High Priest
+	if (.@g == 4)
+		return (.@base == EAJ_MAGE);
+	if (.@g == 5)
+		return (.@line == EAJ_WIZARD);
+	if (.@g == 6) {
+		if (.@base == EAJ_MAGE)
+			return 1;
+		return (.@line == EAJ_PRIEST);
+	}
+	if (.@g == 7) {
+		if (.@line == EAJ_WIZARD)
+			return 1;
+		return (.@line == EAJ_SAGE);
+	}
+	if (.@g == 8)
+		return (.@line == EAJ_SAGE);
+	// Bard and Dancer share one line (EAJ_BARDDANCER): told apart by class id.
+	// Bard 19, Clown 4020, Baby Bard 4042; Dancer 20, Gypsy 4021, Baby Dancer 4043.
+	.@cl = getarg(1);
+	.@bard = (.@cl == 19 || .@cl == 4020 || .@cl == 4042);
+	.@dancer = (.@cl == 20 || .@cl == 4021 || .@cl == 4043);
+	if (.@g == 9)
+		return .@bard;
+	if (.@g == 10)
+		return .@dancer;
+	if (.@g == 11)
+		return (.@bard || .@dancer);
+	if (.@g == 12)
+		return (.@cl == 4020 || .@cl == 4021);	// Clown, Gypsy: Marionette Control
+	if (.@g == 13)
+		return (.@line == EAJ_CRUSADER);
+	return 0;
+
+// Base cast time in ms of skill getarg(0) at level getarg(1): rAthena db/pre-re/skill_db.yml.
+L_CastMs:
+	.@s$ = getarg(0);
+	.@l = getarg(1);
+	if (.@s$ == "AL_INCAGI") return 1000;
+	if (.@s$ == "PR_KYRIE") return 2000;
+	if (.@s$ == "MG_SAFETYWALL") {
+		setarray .@sw, 4000, 3500, 3500, 2500, 2000, 1500, 1000, 1000, 1000, 1000;
+		return .@sw[max(0, min(9, .@l - 1))];
+	}
+	if (.@s$ == "PR_SANCTUARY") return 5000;
+	if (.@s$ == "HP_ASSUMPTIO") return 500 + 500 * .@l;
+	if (.@s$ == "WZ_STORMGUST") return 5000 + 1000 * .@l;
+	if (.@s$ == "WZ_VERMILION") return 15500 - 500 * .@l;
+	if (.@s$ == "WZ_METEOR") return 15000;
+	if (.@s$ == "MG_FIREWALL") return 2150 - 150 * .@l;
+	if (.@s$ == "WZ_HEAVENDRIVE") return 1000 * .@l;
+	if (.@s$ == "MG_THUNDERSTORM") return 1000 * .@l;
+	if (.@s$ == "SA_LANDPROTECTOR") return 5000;
+	if (.@s$ == "SA_FLAMELAUNCHER" || .@s$ == "SA_FROSTWEAPON" || .@s$ == "SA_LIGHTNINGLOADER" || .@s$ == "SA_SEISMICWEAPON") return 3000;
+	return 0;
+
+// SP cost of skill getarg(0) at level getarg(1): rAthena db/pre-re/skill_db.yml.
+L_SpCost:
+	.@s$ = getarg(0);
+	.@l = getarg(1);
+	if (.@s$ == "AL_HEAL") return 10 + 3 * .@l;
+	if (.@s$ == "AL_BLESSING") return 24 + 4 * .@l;
+	if (.@s$ == "AL_INCAGI") return 15 + 3 * .@l;
+	if (.@s$ == "PR_KYRIE") return 20 + 5 * ((.@l - 1) / 3);
+	if (.@s$ == "PR_STRECOVERY") return 5;
+	if (.@s$ == "AL_PNEUMA") return 10;
+	if (.@s$ == "MG_SAFETYWALL") return min(40, 30 + 5 * ((.@l - 1) / 3));
+	if (.@s$ == "PR_SANCTUARY") return 12 + 3 * .@l;
+	if (.@s$ == "HP_ASSUMPTIO") return 10 + 10 * .@l;
+	if (.@s$ == "PR_LEXAETERNA") return 10;
+	if (.@s$ == "WZ_STORMGUST") return 78;
+	if (.@s$ == "WZ_VERMILION") return 56 + 4 * .@l;
+	if (.@s$ == "WZ_METEOR") return 20 + 10 * ((.@l - 1) / 2) + 4 * ((.@l - 1) % 2);
+	if (.@s$ == "WZ_QUAGMIRE") return 5 * .@l;
+	if (.@s$ == "MG_FIREWALL") return 40;
+	if (.@s$ == "WZ_ICEWALL") return 20;
+	if (.@s$ == "WZ_HEAVENDRIVE") return 24 + 4 * .@l;
+	if (.@s$ == "MG_THUNDERSTORM") return 24 + 5 * .@l;
+	if (.@s$ == "SA_LANDPROTECTOR") return 70 - 4 * .@l;
+	if (.@s$ == "SA_FLAMELAUNCHER" || .@s$ == "SA_FROSTWEAPON" || .@s$ == "SA_LIGHTNINGLOADER" || .@s$ == "SA_SEISMICWEAPON") return 40;
+	if (.@s$ == "BA_APPLEIDUN" || .@s$ == "BA_POEMBRAGI" || .@s$ == "DC_SERVICEFORYOU") return 35 + 5 * .@l;
+	if (.@s$ == "BA_ASSASSINCROSS") return 35 + 3 * .@l;
+	if (.@s$ == "BA_WHISTLE") return 20 + 4 * .@l;
+	if (.@s$ == "DC_HUMMING") return 20 + 2 * .@l;
+	if (.@s$ == "DC_FORTUNEKISS") return 40 + 3 * .@l;
+	if (.@s$ == "DC_DONTFORGETME") return 25 + 3 * .@l;
+	return 1;
 
 OnPCLoginEvent:
 	skill "CPO_FOCUS", 1, SKILL_PERM_GRANT;
@@ -164,5 +965,29 @@ OnPCLoginEvent:
 	skill "CPO_LEX", 1, SKILL_PERM_GRANT;
 	skill "CPO_RESURRECT", 1, SKILL_PERM_GRANT;
 	skill "CPO_SAFETYWALL", 1, SKILL_PERM_GRANT;
+	skill "CPO_STORMGUST", 1, SKILL_PERM_GRANT;
+	skill "CPO_LOV", 1, SKILL_PERM_GRANT;
+	skill "CPO_METEOR", 1, SKILL_PERM_GRANT;
+	skill "CPO_QUAGMIRE", 1, SKILL_PERM_GRANT;
+	skill "CPO_FIREWALL", 1, SKILL_PERM_GRANT;
+	skill "CPO_ICEWALL", 1, SKILL_PERM_GRANT;
+	skill "CPO_HEAVENSDRIVE", 1, SKILL_PERM_GRANT;
+	skill "CPO_THUNDERSTORM", 1, SKILL_PERM_GRANT;
+	skill "CPO_LP", 1, SKILL_PERM_GRANT;
+	skill "CPO_ENDOWFIRE", 1, SKILL_PERM_GRANT;
+	skill "CPO_ENDOWWATER", 1, SKILL_PERM_GRANT;
+	skill "CPO_ENDOWWIND", 1, SKILL_PERM_GRANT;
+	skill "CPO_ENDOWEARTH", 1, SKILL_PERM_GRANT;
+	skill "CPO_IDUN", 1, SKILL_PERM_GRANT;
+	skill "CPO_BRAGI", 1, SKILL_PERM_GRANT;
+	skill "CPO_ASSASSINCROSS", 1, SKILL_PERM_GRANT;
+	skill "CPO_WHISTLE", 1, SKILL_PERM_GRANT;
+	skill "CPO_SERVICE", 1, SKILL_PERM_GRANT;
+	skill "CPO_HUMMING", 1, SKILL_PERM_GRANT;
+	skill "CPO_FORTUNE", 1, SKILL_PERM_GRANT;
+	skill "CPO_DONTFORGET", 1, SKILL_PERM_GRANT;
+	skill "CPO_STOPSONG", 1, SKILL_PERM_GRANT;
+	skill "CPO_MARIONETTE", 1, SKILL_PERM_GRANT;
+	skill "CPO_DEVOTION", 1, SKILL_PERM_GRANT;
 	end;
 }

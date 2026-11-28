@@ -837,10 +837,22 @@ export default function init(parameters, api) {
             ['Sniper', 'Sniper', 4012], ['Clown', 'Clown', 4020, 'Gypsy', 'Gypsy', 4021], ['HighPriest', 'High Priest', 4009],
             ['Champion', 'Champion', 4016], ['Whitesmith', 'Whitesmith', 4011], ['Creator', 'Creator', 4019],
             ['AssassinCross', 'Assassin Cross', 4013], ['Stalker', 'Stalker', 4018]],
+        // 3.15.2: 3rd and 4th jobs (renewal players), the draft names the app's own window sends.
+        3: [['RuneKnight', 'Rune Knight', 4054], ['RoyalGuard', 'Royal Guard', 4066], ['Warlock', 'Warlock', 4055],
+            ['Sorcerer', 'Sorcerer', 4067], ['Ranger', 'Ranger', 4056], ['Minstrel', 'Minstrel', 4068, 'Wanderer', 'Wanderer', 4069],
+            ['ArchBishop', 'Arch Bishop', 4057], ['Sura', 'Sura', 4070], ['Mechanic', 'Mechanic', 4058],
+            ['Genetic', 'Genetic', 4071], ['GuillotineCross', 'Guillotine Cross', 4059], ['ShadowChaser', 'Shadow Chaser', 4072]],
+        4: [['DragonKnight', 'Dragon Knight', 4252], ['ImperialGuard', 'Imperial Guard', 4258], ['ArchMage', 'Arch Mage', 4255],
+            ['ElementalMaster', 'Elemental Master', 4261], ['Windhawk', 'Windhawk', 4257],
+            ['Troubadour', 'Troubadour', 4263, 'Trouvere', 'Trouvere', 4264], ['Cardinal', 'Cardinal', 4256],
+            ['Inquisitor', 'Inquisitor', 4262], ['Meister', 'Meister', 4253], ['Biolo', 'Biolo', 4259],
+            ['ShadowCross', 'Shadow Cross', 4254], ['AbyssChaser', 'Abyss Chaser', 4260], ['SkyEmperor', 'Sky Emperor', 4302],
+            ['SoulAscetic', 'Soul Ascetic', 4303], ['Shinkiro', 'Shinkiro', 4304, 'Shiranui', 'Shiranui', 4305],
+            ['NightWatch', 'Night Watch', 4306], ['HyperNovice', 'Hyper Novice', 4307], ['SpiritHandler', 'Spirit Handler', 4308]],
     };
     // The lowest level each tier joins at (the engine's job profiles), unless a hire
     // found a higher one for a class (the server's F lines).
-    const FLOOR = { 1: 10, 2: 40, t: 70 };
+    const FLOOR = { 1: 10, 2: 40, t: 70, 3: 99, 4: 200 };
 
     function parseRoster(text) {
         const r = { tier: '1', lv: 0, zeny: 0, fee: 0, free: false, roamOn: false, mode: 0, comps: [], floors: {} };
@@ -978,6 +990,12 @@ export default function init(parameters, api) {
         const h2 = r.mode === 2 ? HIRE[2].filter(j => j[2] !== 24 && j[2] !== 25) : HIRE[2];
         if (r.tier === '2') return [['Second jobs', h2, FLOOR[2]]];
         if (r.tier === 't') return [['Transcendent', HIRE.t, FLOOR.t], ['Second jobs', h2, FLOOR[2]]];
+        // 3.15.2: 3rd / 4th job owners: their own tier first, then the ones below (2nd up).
+        // The app's hiring rules (mode 1) only let your own tier draft, so then just that.
+        const g3 = ['Third jobs', HIRE[3], FLOOR[3]], g4 = ['Fourth jobs', HIRE[4], FLOOR[4]];
+        const below = [['Transcendent', HIRE.t, FLOOR.t], ['Second jobs', h2, FLOOR[2]]];
+        if (r.tier === '3') return r.mode === 1 ? [g3] : [g3, ...below];
+        if (r.tier === '4') return r.mode === 1 ? [g4] : [g4, g3, ...below];
         return [];
     }
     const hireFloor = (r, j, fl) => r.floors[j[0]] || (j[3] && r.floors[j[3]]) || fl;
@@ -993,11 +1011,14 @@ export default function init(parameters, api) {
         }
         const groups = hireGroups(r);
         if (!groups.length) {
-            out.push('<div class="note">Hiring 3rd and 4th jobs isn\'t on this page yet. Turn off "Our Roster on the game\'s Companions button" in the mod settings and hire from the app\'s window.</div>');
+            out.push('<div class="note">Nobody to hire for your class here. Turn off "Our Roster on the game\'s Companions button" (Settings, Mods, Companion Party Overhaul) and hire from the app\'s window.</div>');
             return out.join('');
         }
-        const what = { 1: 'first jobs', 2: 'second jobs', t: 'transcendent and second jobs' }[r.tier];
-        const next = r.tier === '1' ? ' Second jobs unlock once you change jobs yourself.' : r.tier === '2' ? ' Transcendent classes unlock once you are reborn yourself.' : '';
+        const what = { 1: 'first jobs', 2: 'second jobs', t: 'transcendent and second jobs',
+            3: r.mode === 1 ? 'third jobs' : 'third, transcendent and second jobs',
+            4: r.mode === 1 ? 'fourth jobs' : 'fourth, third, transcendent and second jobs' }[r.tier];
+        const next = r.tier === '1' ? ' Second jobs unlock once you change jobs yourself.' : r.tier === '2' ? ' Transcendent classes unlock once you are reborn yourself.'
+            : r.tier === '3' ? ' Fourth jobs unlock once you become one yourself.' : '';
         out.push(`<div class="me"><b>You can hire ${what}.</b> They join at your level, Lv ${r.lv}.${next}</div>`);
         if (r.mode === 2) out.push('<div class="note">Your hiring rules (app Settings, Population) say companions are hired from a Companion Recruiter in town.</div>');
         out.push('<div class="seg">' + [['m', 'Male'], ['f', 'Female'], ['r', 'Random']].map(([k, l]) =>
@@ -2563,7 +2584,18 @@ export default function init(parameters, api) {
             'CPO: Cure Me': 'cure', 'CPO: Pneuma Me': 'pneuma', 'CPO: Safety Wall Me': 'safetywall',
             'CPO: Sanctuary Me': 'sanctuary', 'CPO: Assumptio Me': 'assumptio', 'CPO: Lex Aeterna': 'lex',
             'CPO: Resurrect': 'resurrect',
+            'CPO: Storm Gust': 'stormgust', 'CPO: Lord of Vermilion': 'lov', 'CPO: Meteor Storm': 'meteor',
+            'CPO: Quagmire': 'quagmire', 'CPO: Fire Wall': 'firewall', 'CPO: Ice Wall': 'icewall',
+            "CPO: Heaven's Drive": 'heavensdrive', 'CPO: Thunderstorm': 'thunderstorm', 'CPO: Land Protector Me': 'lp',
+            'CPO: Endow Fire Me': 'endowfire', 'CPO: Endow Water Me': 'endowwater', 'CPO: Endow Wind Me': 'endowwind',
+            'CPO: Endow Earth Me': 'endowearth',
+            'CPO: Apple of Idun': 'idun', 'CPO: Poem of Bragi': 'bragi', 'CPO: Assassin Cross of Sunset': 'assassincross',
+            'CPO: Whistle': 'whistle', 'CPO: Service for You': 'service', 'CPO: Humming': 'humming',
+            "CPO: Fortune's Kiss": 'fortune', "CPO: Don't Forget Me": 'dontforget', 'CPO: Stop the Song': 'stopsong',
+            'CPO: Marionette Me': 'marionette', 'CPO: Devotion Me': 'devotion',
         };
+        // 3.15.0: the Wizard's spells need no click (the server picks the pack / the
+        // closest monster); only Focus and Lex Aeterna show the targeting cursor.
         const PICK = { focus: 'Focus: click a monster', lex: 'Lex Aeterna: click a monster' };
         const LABEL = /^\[\s*(.+?)\s*\]\s*(.+)$/;
         let barRoot = null;
@@ -2582,12 +2614,85 @@ export default function init(parameters, api) {
             }
             return root;
         };
-        api.on('ui:append', c => { if (String(c?.name || '').startsWith('ShortCut')) setTimeout(findBar, 0); }, { replay: true });
+        api.on('ui:append', c => { if (String(c?.name || '').startsWith('ShortCut')) setTimeout(() => { findBar(); applyGroups(); }, 0); }, { replay: true });
+        // 3.15.0 (user): a command spell shows in Alt+S only while someone with you can
+        // cast it. The server sends "@@event clgrp <bits>" (L_Gather): 1 Acolyte family,
+        // 2 Priest line, 4 High Priest, 8 Mage family, 16 Wizard line, 32 Sage line,
+        // 64 Bard line, 128 Dancer line, 256 Clown or Gypsy, 512 Crusader line. On the F-bar a slot stays where you put it
+        // (removing it would lose your layout) but dims. Until the first clgrp arrives
+        // nothing is hidden.
+        const NEED = [
+            [3540, "CPO: Heaven's Drive", 48], [3541, 'CPO: Thunderstorm', 8], [3542, 'CPO: Land Protector Me', 32],
+            [3543, 'CPO: Endow Fire Me', 32], [3544, 'CPO: Endow Water Me', 32], [3545, 'CPO: Endow Wind Me', 32],
+            [3546, 'CPO: Endow Earth Me', 32],
+            [3550, 'CPO: Apple of Idun', 64], [3551, 'CPO: Poem of Bragi', 64], [3552, 'CPO: Assassin Cross of Sunset', 64],
+            [3553, 'CPO: Whistle', 64], [3554, 'CPO: Service for You', 128], [3555, 'CPO: Humming', 128],
+            [3556, "CPO: Fortune's Kiss", 128], [3557, "CPO: Don't Forget Me", 128], [3558, 'CPO: Stop the Song', 192], [3559, 'CPO: Marionette Me', 256], [3560, 'CPO: Devotion Me', 512],
+            [3520, 'CPO: Heal Me', 1], [3521, 'CPO: Buff Me', 1], [3522, 'CPO: Kyrie Me', 2],
+            [3523, 'CPO: Cure Me', 2], [3524, 'CPO: Pneuma Me', 1], [3525, 'CPO: Sanctuary Me', 2],
+            [3526, 'CPO: Assumptio Me', 4], [3527, 'CPO: Lex Aeterna', 2], [3528, 'CPO: Resurrect', 2],
+            [3529, 'CPO: Safety Wall Me', 10], [3530, 'CPO: Storm Gust', 16], [3531, 'CPO: Lord of Vermilion', 16],
+            [3532, 'CPO: Meteor Storm', 16], [3533, 'CPO: Quagmire', 16], [3534, 'CPO: Fire Wall', 8],
+            [3535, 'CPO: Ice Wall', 16],
+        ];
+        let cmdGroups = null;
+        // Every skill-list window (the game keeps several SkillList* components, only one
+        // holds your rows): the style goes into each, so the one you see always has it.
+        // (3.15.0 test: keeping only the last one seen left the hide stuck in the real
+        // window, and "show again" went to an empty one until a relog.)
+        const skillRoots = new Set();
+        const putStyle = (root, attr, css) => {
+            if (!root) return;
+            let st = root.querySelector(`style[${attr}]`);
+            if (!st) { st = document.createElement('style'); st.setAttribute(attr, ''); root.appendChild(st); }
+            if (st.textContent !== css) st.textContent = css;
+        };
+        const applyGroups = () => {
+            const off = cmdGroups === null ? [] : NEED.filter(([, , need]) => !(cmdGroups & need));
+            const css = off.map(([id]) => `.skill.id${id}`).join(',') + (off.length ? ' { display: none !important; }' : '');
+            for (const r of skillRoots) putStyle(r, 'data-cpo-grp', css);
+            putStyle(findBar(), 'data-cpo-grp', off.map(([, label]) => `.container[data-tooltip*="${label}"]`).join(',') + (off.length ? ' { opacity: 0.35; }' : ''));
+        };
+        api.on('server:event', ({ command, text }) => {
+            if (command !== 'clgrp') return;
+            cmdGroups = Number(text) || 0;
+            applyGroups();
+        });
+        // A reloaded page (a server restart) starts with nothing known, and the server only
+        // sends clgrp when the party changes: ask on every map entered (login included).
+        api.on('map:enter', () => setTimeout(() => api.server.command('@clcmd groups'), 1500));
+        // The skill window is "SkillListV2" in this client (any SkillList* counts).
+        const isSkillList = c => String(c?.name || '').startsWith('SkillList');
+        api.on('ui:append', c => {
+            if (!isSkillList(c) || !c.root) return;
+            skillRoots.add(c.root);
+            setTimeout(applyGroups, 0);
+        }, { replay: true });
+        api.on('ui:remove', c => { if (isSkillList(c)) skillRoots.delete(c.root); });
+        // 3.15.0 (user: "press, then click where, like a real player"): the Wizard's are
+        // ground skills (db/skill_db.yml), so pressing one shows the game's own placement
+        // cursor and your click sends the cell to the server, where lua/commands.lua keeps
+        // it. Here we only wait for that click on the map (a left click on the game canvas,
+        // within 15 s; right click or Esc cancels) and then send the order.
+        const GROUND = new Set(['stormgust', 'lov', 'meteor', 'quagmire', 'firewall', 'icewall', 'heavensdrive', 'thunderstorm']);
+        let armed = null;
+        const onGroundClick = e => {
+            if (!armed) return;
+            if (Date.now() > armed.until || e.button === 2) { armed = null; return; }
+            if (e.button !== 0 || !(e.target instanceof HTMLCanvasElement)) return;
+            const cmd = armed.cmd;
+            armed = null;
+            // After the game's own skill packet (same connection, so the server reads the
+            // cell first); the script also waits a moment for it.
+            setTimeout(() => api.server.command(`@clcmd ${cmd} ground`), 150);
+        };
+        const onGroundEsc = e => { if (e.key === 'Escape') armed = null; };
         let lastFire = 0;
         const fire = (name, how) => {
             const cmd = CMD[String(name || '').trim()];
             if (!cmd) return false;
             const now = Date.now();
+            if (GROUND.has(cmd)) { armed = { cmd, until: now + 15000 }; return true; }
             if (now - lastFire < 250) return true;
             lastFire = now;
             // Stand By is the Orders tab's own task (they wait here, fight only what
@@ -2649,13 +2754,24 @@ export default function init(parameters, api) {
             const m = LABEL.exec(t);
             fire(m ? m[2] : t, 'click');
         };
+        // A single click on a ground slot starts the game's cursor too: wait for the map click.
+        const onBarClick = e => {
+            const root = findBar();
+            if (!root) return;
+            const c = e.composedPath().find(n => n instanceof HTMLElement && n.classList?.contains('container') && n.hasAttribute('data-index'));
+            if (!c || c.getRootNode() !== root) return;
+            const t = c.getAttribute('data-tooltip') || '';
+            const m = LABEL.exec(t);
+            const cmd = CMD[String(m ? m[2] : t).trim()];
+            if (GROUND.has(cmd)) armed = { cmd, until: Date.now() + 15000 };
+        };
         // The skill window won't drag a passive (no type). For a CPO skill (ids 3510-3549)
         // we start the drag ourselves, before its own handler can cancel it; the F-bar takes
         // { type: 'skill', from: 'SkillList', data: { SKID, level } } from anywhere.
         const onSkillDrag = e => {
             const row = e.composedPath().find(n => n instanceof HTMLElement && n.classList?.contains('skill') && n.hasAttribute('data-index'));
             const id = row ? parseInt(row.getAttribute('data-index'), 10) : 0;
-            if (!(id >= 3510 && id <= 3549) || !e.dataTransfer) return;
+            if (!(id >= 3510 && id <= 3569) || !e.dataTransfer) return;
             e.stopImmediatePropagation();
             const img = row.querySelector('.icon img');
             if (img) e.dataTransfer.setDragImage(img, 12, 12);
@@ -2663,16 +2779,22 @@ export default function init(parameters, api) {
             window._OBJ_DRAG_ = obj;
             e.dataTransfer.setData('Text', JSON.stringify(obj));
         };
-        const onSkillDragEnd = () => { if (window._OBJ_DRAG_?.data?.SKID >= 3510 && window._OBJ_DRAG_?.data?.SKID <= 3549) delete window._OBJ_DRAG_; };
+        const onSkillDragEnd = () => { if (window._OBJ_DRAG_?.data?.SKID >= 3510 && window._OBJ_DRAG_?.data?.SKID <= 3569) delete window._OBJ_DRAG_; };
         addEventListener('keydown', onBarKey, true);
         addEventListener('dblclick', onBarDbl, true);
         addEventListener('dragstart', onSkillDrag, true);
         addEventListener('dragend', onSkillDragEnd, true);
+        addEventListener('click', onBarClick, true);
+        addEventListener('mouseup', onGroundClick, true);
+        addEventListener('keydown', onGroundEsc, true);
         api.cleanup(() => {
             removeEventListener('keydown', onBarKey, true);
             removeEventListener('dblclick', onBarDbl, true);
             removeEventListener('dragstart', onSkillDrag, true);
             removeEventListener('dragend', onSkillDragEnd, true);
+            removeEventListener('click', onBarClick, true);
+            removeEventListener('mouseup', onGroundClick, true);
+            removeEventListener('keydown', onGroundEsc, true);
         });
     }
 }

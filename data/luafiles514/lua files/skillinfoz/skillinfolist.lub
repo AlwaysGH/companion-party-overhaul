@@ -103,4 +103,196 @@ SKILL_INFO_LIST = {
 		bSeperateLv = false,
 		AttackRange = { 1 },
 	},
+	[SKID.CPO_STORMGUST] = {
+		"WZ_STORMGUST";
+		SkillName = "CPO: Storm Gust",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 20 },
+	},
+	[SKID.CPO_LOV] = {
+		"WZ_VERMILION";
+		SkillName = "CPO: Lord of Vermilion",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 20 },
+	},
+	[SKID.CPO_METEOR] = {
+		"WZ_METEOR";
+		SkillName = "CPO: Meteor Storm",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 20 },
+	},
+	[SKID.CPO_QUAGMIRE] = {
+		"WZ_QUAGMIRE";
+		SkillName = "CPO: Quagmire",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 20 },
+	},
+	[SKID.CPO_FIREWALL] = {
+		"MG_FIREWALL";
+		SkillName = "CPO: Fire Wall",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 20 },
+	},
+	[SKID.CPO_ICEWALL] = {
+		"WZ_ICEWALL";
+		SkillName = "CPO: Ice Wall",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 20 },
+	},
+	[SKID.CPO_HEAVENSDRIVE] = {
+		"WZ_HEAVENDRIVE";
+		SkillName = "CPO: Heaven's Drive",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 20 },
+	},
+	[SKID.CPO_THUNDERSTORM] = {
+		"MG_THUNDERSTORM";
+		SkillName = "CPO: Thunderstorm",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 20 },
+	},
+	[SKID.CPO_LP] = {
+		"SA_LANDPROTECTOR";
+		SkillName = "CPO: Land Protector Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_ENDOWFIRE] = {
+		"SA_FLAMELAUNCHER";
+		SkillName = "CPO: Endow Fire Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_ENDOWWATER] = {
+		"SA_FROSTWEAPON";
+		SkillName = "CPO: Endow Water Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_ENDOWWIND] = {
+		"SA_LIGHTNINGLOADER";
+		SkillName = "CPO: Endow Wind Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_ENDOWEARTH] = {
+		"SA_SEISMICWEAPON";
+		SkillName = "CPO: Endow Earth Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_IDUN] = {
+		"BA_APPLEIDUN";
+		SkillName = "CPO: Apple of Idun",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_BRAGI] = {
+		"BA_POEMBRAGI";
+		SkillName = "CPO: Poem of Bragi",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_ASSASSINCROSS] = {
+		"BA_ASSASSINCROSS";
+		SkillName = "CPO: Assassin Cross of Sunset",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_WHISTLE] = {
+		"BA_WHISTLE";
+		SkillName = "CPO: Whistle",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_SERVICE] = {
+		"DC_SERVICEFORYOU";
+		SkillName = "CPO: Service for You",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_HUMMING] = {
+		"DC_HUMMING";
+		SkillName = "CPO: Humming",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_FORTUNE] = {
+		"DC_FORTUNEKISS";
+		SkillName = "CPO: Fortune's Kiss",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_DONTFORGET] = {
+		"DC_DONTFORGETME";
+		SkillName = "CPO: Don't Forget Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_STOPSONG] = {
+		"BD_ADAPTATION";
+		SkillName = "CPO: Stop the Song",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_MARIONETTE] = {
+		"CG_MARIONETTE";
+		SkillName = "CPO: Marionette Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_DEVOTION] = {
+		"CR_DEVOTION";
+		SkillName = "CPO: Devotion Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
 }

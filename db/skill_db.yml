@@ -1,8 +1,9 @@
-# companion-party-overhaul: CPO command skills (Alt+S, Etc tab). Ids 3510-3549.
+# companion-party-overhaul: CPO command skills (Alt+S, Etc tab). Ids 3510-3569.
 # Passives to the game (no TargetType): pressing one on the F-bar sends nothing to the
 # server, so no cast bar and no after-cast delay. client/index.js catches the press
 # (by the slot's "CPO: ..." label) and sends @clcmd <order>; npc/companion_commands.txt
-# marks the companions and db/population_strategy.yml ("CPO command skills") answers.
+# casts the spell by script (Focus, Fall Back, Resurrect: db/population_strategy.yml).
+# Ids: 3510s everyone, 3520s Priest, 3530s Wizard, 3540s Sage, 3550-3569 Bard/Dancer.
 Header:
   Type: SKILL_DB
   Version: 4
@@ -73,3 +74,178 @@ Body:
     Description: "CPO: Safety Wall Me"
     MaxLevel: 1
 
+  # 3.15.0 Wizard: GROUND skills (the user: "press, then click where, like a real
+  # player"). Pressing shows the game's own placement cursor; the click sends the cell.
+  # lua/commands.lua stores the cell for the script and stops the skill (no SP, no
+  # effect); client/index.js then sends @clcmd <order> ground. Range 20: any cell on
+  # screen, so you never walk.
+  - Id: 3530
+    Name: CPO_STORMGUST
+    Description: "CPO: Storm Gust"
+    MaxLevel: 1
+    Type: Magic
+    TargetType: Ground
+    Range: 20
+    Hit: Single
+    HitCount: 1
+    Element: Neutral
+
+  - Id: 3531
+    Name: CPO_LOV
+    Description: "CPO: Lord of Vermilion"
+    MaxLevel: 1
+    Type: Magic
+    TargetType: Ground
+    Range: 20
+    Hit: Single
+    HitCount: 1
+    Element: Neutral
+
+  - Id: 3532
+    Name: CPO_METEOR
+    Description: "CPO: Meteor Storm"
+    MaxLevel: 1
+    Type: Magic
+    TargetType: Ground
+    Range: 20
+    Hit: Single
+    HitCount: 1
+    Element: Neutral
+
+  - Id: 3533
+    Name: CPO_QUAGMIRE
+    Description: "CPO: Quagmire"
+    MaxLevel: 1
+    Type: Magic
+    TargetType: Ground
+    Range: 20
+    Hit: Single
+    HitCount: 1
+    Element: Neutral
+
+  - Id: 3534
+    Name: CPO_FIREWALL
+    Description: "CPO: Fire Wall"
+    MaxLevel: 1
+    Type: Magic
+    TargetType: Ground
+    Range: 20
+    Hit: Single
+    HitCount: 1
+    Element: Neutral
+
+  - Id: 3535
+    Name: CPO_ICEWALL
+    Description: "CPO: Ice Wall"
+    MaxLevel: 1
+    Type: Magic
+    TargetType: Ground
+    Range: 20
+    Hit: Single
+    HitCount: 1
+    Element: Neutral
+
+  # 3.15.1 Sage. Heaven's Drive and Thunderstorm are ground skills like the Wizard's;
+  # the rest are passives (Land Protector on your cell, the endows on your weapon).
+  - Id: 3540
+    Name: CPO_HEAVENSDRIVE
+    Description: "CPO: Heaven's Drive"
+    MaxLevel: 1
+    Type: Magic
+    TargetType: Ground
+    Range: 20
+    Hit: Single
+    HitCount: 1
+    Element: Neutral
+
+  - Id: 3541
+    Name: CPO_THUNDERSTORM
+    Description: "CPO: Thunderstorm"
+    MaxLevel: 1
+    Type: Magic
+    TargetType: Ground
+    Range: 20
+    Hit: Single
+    HitCount: 1
+    Element: Neutral
+
+  - Id: 3542
+    Name: CPO_LP
+    Description: "CPO: Land Protector Me"
+    MaxLevel: 1
+
+  - Id: 3543
+    Name: CPO_ENDOWFIRE
+    Description: "CPO: Endow Fire Me"
+    MaxLevel: 1
+
+  - Id: 3544
+    Name: CPO_ENDOWWATER
+    Description: "CPO: Endow Water Me"
+    MaxLevel: 1
+
+  - Id: 3545
+    Name: CPO_ENDOWWIND
+    Description: "CPO: Endow Wind Me"
+    MaxLevel: 1
+
+  - Id: 3546
+    Name: CPO_ENDOWEARTH
+    Description: "CPO: Endow Earth Me"
+    MaxLevel: 1
+
+  # 3.15.1 Bard / Dancer songs (passives): an ordered song plays until Stop or another song.
+  - Id: 3550
+    Name: CPO_IDUN
+    Description: "CPO: Apple of Idun"
+    MaxLevel: 1
+
+  - Id: 3551
+    Name: CPO_BRAGI
+    Description: "CPO: Poem of Bragi"
+    MaxLevel: 1
+
+  - Id: 3552
+    Name: CPO_ASSASSINCROSS
+    Description: "CPO: Assassin Cross of Sunset"
+    MaxLevel: 1
+
+  - Id: 3553
+    Name: CPO_WHISTLE
+    Description: "CPO: Whistle"
+    MaxLevel: 1
+
+  - Id: 3554
+    Name: CPO_SERVICE
+    Description: "CPO: Service for You"
+    MaxLevel: 1
+
+  - Id: 3555
+    Name: CPO_HUMMING
+    Description: "CPO: Humming"
+    MaxLevel: 1
+
+  - Id: 3556
+    Name: CPO_FORTUNE
+    Description: "CPO: Fortune's Kiss"
+    MaxLevel: 1
+
+  - Id: 3557
+    Name: CPO_DONTFORGET
+    Description: "CPO: Don't Forget Me"
+    MaxLevel: 1
+
+  - Id: 3558
+    Name: CPO_STOPSONG
+    Description: "CPO: Stop the Song"
+    MaxLevel: 1
+
+  - Id: 3559
+    Name: CPO_MARIONETTE
+    Description: "CPO: Marionette Me"
+    MaxLevel: 1
+
+  - Id: 3560
+    Name: CPO_DEVOTION
+    Description: "CPO: Devotion Me"
+    MaxLevel: 1

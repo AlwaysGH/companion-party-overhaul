@@ -215,6 +215,12 @@ function parseHud(text) {
     return out;
 }
 
+// 3.15.2: the game's Basic Info window. Its id is versioned (BasicInfoV0 ... BasicInfoV5, the
+// renewal one with the AP bar), so look for any id starting with BasicInfo; an exact
+// "BasicInfo" missed it, and on a client that loaded us after the first map:enter the frames
+// never asked for the party (a renewal Cardinal's report, 11-28).
+const basicInfo = () => document.querySelector('[id^="BasicInfo"]');
+
 export default function frames(parameters, api, { openBag } = {}) {
     const mode = Number(parameters?.party_frames ?? 1);
     if (!(mode === 1 || mode === 2)) return;
@@ -248,13 +254,25 @@ export default function frames(parameters, api, { openBag } = {}) {
         let left = 228, top = 8;
         if (pos && Number.isFinite(pos.left)) ({ left, top } = pos);
         else {
-            const r = document.getElementById('BasicInfo')?.getBoundingClientRect();
+            const r = basicInfo()?.getBoundingClientRect();
             if (r && r.width) {
                 if (layout === 'top') { left = r.right + 8; top = r.top; }
                 else { left = r.left; top = r.bottom + 8; }
             } else if (layout === 'left') { left = 6; top = 150; }
         }
         const w = wrap.offsetWidth * size / 100, h = wrap.offsetHeight * size / 100;
+        // 3.15.2: the game's windows sit above ours (z 50+ vs 30), so a skill bar parked where
+        // the frames go hid them completely (a renewal player's 4-row bar right of Basic Info).
+        // Not moved by you: step below any skill bar the frames would land on (re-checked on
+        // every draw, so moving the bar moves them back).
+        if (!(pos && Number.isFinite(pos.left))) {
+            for (let k = 0; k < 3; k++) {
+                const hit = [...document.querySelectorAll('[id^="ShortCut"]')].map(b => b.getBoundingClientRect())
+                    .find(r => r.width && r.height && left < r.right && left + w > r.left && top < r.bottom && top + h > r.top);
+                if (!hit) break;
+                top = hit.bottom + 4;
+            }
+        }
         wrap.style.left = Math.max(0, Math.min(innerWidth - Math.min(w, innerWidth), left)) + 'px';
         wrap.style.top = Math.max(0, Math.min(innerHeight - Math.min(h, innerHeight), top)) + 'px';
         wrap.style.transform = `scale(${size / 100})`;
@@ -432,7 +450,7 @@ export default function frames(parameters, api, { openBag } = {}) {
     // (Loaded a moment after the mod, so the first map:enter may have passed: the Basic
     // Info window on screen says we're in the game too.)
     let onMap = false, hasParty = false;
-    const inGame = () => onMap || !!document.getElementById('BasicInfo')?.isConnected;
+    const inGame = () => onMap || !!basicInfo()?.isConnected;
     const visible = () => inGame() && hasParty;
     const sync = () => wrap.classList.toggle('hidden', !visible());
 

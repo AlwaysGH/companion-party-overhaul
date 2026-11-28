@@ -140,9 +140,14 @@ OnInit:
 	// tier on too (they vanished from the Hire page once you were a 2nd job or transcendent).
 	.rs_t2$ = " Knight Crusader Wizard Sage Hunter Bard Dancer Priest Monk Blacksmith Alchemist Assassin Rogue StarGladiator SoulLinker Gunslinger Ninja ";
 	.rs_tt$ = " LordKnight Paladin HighWizard Professor Sniper Clown Gypsy HighPriest Champion Whitesmith Creator AssassinCross Stalker ";
+	// 3.15.2: 3rd and 4th jobs (renewal owners), the draft names the app's own window sends.
+	.rs_t3$ = " RuneKnight RoyalGuard Warlock Sorcerer Ranger Minstrel Wanderer ArchBishop Sura Mechanic Genetic GuillotineCross ShadowChaser ";
+	.rs_t4$ = " DragonKnight ImperialGuard ArchMage ElementalMaster Windhawk Troubadour Trouvere Cardinal Inquisitor Meister Biolo ShadowCross AbyssChaser SkyEmperor SoulAscetic Shinkiro Shiranui NightWatch HyperNovice SpiritHandler ";
 	.rs_fee1 = 100;
 	.rs_fee2 = 500;
 	.rs_feet = 1000;
+	.rs_fee3 = 2000;
+	.rs_fee4 = 3000;
 	// 2.5.6: roamers don't sit down to rest (Roam as a group); see L_RoamRest.
 	.roamhelp = callfunc("F_ModSetting", .mod$, "roam_together", 1);
 	// 3.12.3: Fly Wing hops on again (L_HuntTick): app 1.7.8 (#755) keeps a roamer where it
@@ -3608,6 +3613,7 @@ OnTick:
 		@cl_mapat = .@sec + 4;	// give companions time to arrive
 		@cl_names$ = "";	// tell the client their names again (L_Gather)
 		@cl_cast$ = "";	// and the portraits who's who
+		@cl_grp$ = "";	// and which command spells to show
 	}
 	// Warp Portal (3.3.0): it opens once the caster has had time to cast, and closes
 	// when its time is up or you've gone through (a dynamic NPC stays on the old map
@@ -4348,6 +4354,12 @@ OnCmdRoster:
 			.@ok$ = .rs_t2$;
 		else if (.@tier$ == "t")
 			.@ok$ = .rs_t2$ + .rs_tt$;
+		// 3.15.2: 3rd / 4th owners: their tier and the ones below (2nd up); with the app's
+		// hiring rules on (mode 1) the engine drafts your own tier only, so just that.
+		else if (.@tier$ == "3")
+			.@ok$ = (.@mode == 1 ? .rs_t3$ : .rs_t3$ + .rs_t2$ + .rs_tt$);
+		else if (.@tier$ == "4")
+			.@ok$ = (.@mode == 1 ? .rs_t4$ : .rs_t4$ + .rs_t3$ + .rs_t2$ + .rs_tt$);
 		// 3.14.3: Gunslinger and Ninja have no 2nd job, so a 2nd/trans owner may hire them too.
 		// The app's hiring rules (mode 1) count them as 1st jobs and refuse them, so for that one
 		// draft the rule is switched off and back on in the same instant (below), and we
@@ -4405,10 +4417,16 @@ OnCmdRoster:
 				.@job$ = (rand(2) ? "Bard" : "Dancer");
 			else if (.@job$ == "Clown" || .@job$ == "Gypsy")
 				.@job$ = (rand(2) ? "Clown" : "Gypsy");
+			else if (.@job$ == "Minstrel" || .@job$ == "Wanderer")
+				.@job$ = (rand(2) ? "Minstrel" : "Wanderer");
+			else if (.@job$ == "Troubadour" || .@job$ == "Trouvere")
+				.@job$ = (rand(2) ? "Troubadour" : "Trouvere");
+			else if (.@job$ == "Shinkiro" || .@job$ == "Shiranui")
+				.@job$ = (rand(2) ? "Shinkiro" : "Shiranui");
 		}
-		if (.@job$ == "Bard" || .@job$ == "Clown")
+		if (.@job$ == "Bard" || .@job$ == "Clown" || .@job$ == "Minstrel" || .@job$ == "Troubadour" || .@job$ == "Shinkiro")
 			.@sx$ = "m";
-		else if (.@job$ == "Dancer" || .@job$ == "Gypsy")
+		else if (.@job$ == "Dancer" || .@job$ == "Gypsy" || .@job$ == "Wanderer" || .@job$ == "Trouvere" || .@job$ == "Shiranui")
 			.@sx$ = "f";
 		.@cmd$ = "@companion draft " + .@job$;
 		if (.@sx$ == "m" || .@sx$ == "f")
@@ -4670,7 +4688,7 @@ L_PecoOff:
 	return @cl_pecoff$;
 
 // 3.10.0: your class tier for hiring: "1" (Novice and 1st jobs, High ones too), "2",
-// "t" (transcendent 2nd), "3" or "4" (not offered by the Roster's Hire page).
+// "t" (transcendent 2nd), "3" or "4" (3.15.2: hired on the Roster's Hire page too).
 L_RsTier:
 	.@ea = eaclass(Class);
 	if (.@ea & EAJL_FOURTH)
@@ -4690,6 +4708,10 @@ L_RsFee:
 		return .rs_fee1;
 	if (getarg(0) == "2")
 		return .rs_fee2;
+	if (getarg(0) == "3")
+		return .rs_fee3;
+	if (getarg(0) == "4")
+		return .rs_fee4;
 	return .rs_feet;
 
 OnCmdRoam:
@@ -12117,12 +12139,16 @@ L_Gather:
 	deletearray @cl_lv;
 	deletearray @cl_cls;
 	.@pid = getcharid(1);
-	if (!.@pid)
+	if (!.@pid) {
+		callsub L_CmdGroups, 0;
 		return;
+	}
 	getpartymember .@pid, 1;
 	.@cnt = $@partymembercount;
-	if (.@cnt <= 0)
+	if (.@cnt <= 0) {
+		callsub L_CmdGroups, 0;
 		return;
+	}
 	copyarray .@cid[0], $@partymembercid[0], .@cnt;
 	getpartymember .@pid, 2;
 	copyarray .@aid[0], $@partymemberaid[0], .@cnt;
@@ -12160,6 +12186,38 @@ L_Gather:
 		@cl_ar[@cl_n] = callsub(L_Arch, @cl_cls[@cl_n]);
 		@cl_n++;
 	}
+	// 3.15.0: which CPO command spells someone here can cast, for the client to show
+	// only those in Alt+S ("@@event clgrp <bits>", sent when it changes): 1 Acolyte
+	// family, 2 Priest line, 4 High Priest, 8 Mage family, 16 Wizard line, 32 Sage
+	// line, 64 Bard line, 128 Dancer line (npc/companion_commands.txt L_CanUse).
+	.@grp = 0;
+	for (.@i = 0; .@i < @cl_n; .@i++) {
+		.@cls = @cl_cls[.@i];
+		if (.@cls == 19 || .@cls == 4020 || .@cls == 4042)
+			.@grp = .@grp | 64;	// Bard, Clown, Baby Bard
+		if (.@cls == 20 || .@cls == 4021 || .@cls == 4043)
+			.@grp = .@grp | 128;	// Dancer, Gypsy, Baby Dancer
+		if (.@cls == 4020 || .@cls == 4021)
+			.@grp = .@grp | 256;	// Clown, Gypsy: Marionette Me
+		if ((eaclass(.@cls) & EAJ_UPPERMASK) == EAJ_CRUSADER)
+			.@grp = .@grp | 512;	// Crusader, Paladin: Devotion Me
+		.@ea = eaclass(@cl_cls[.@i]);
+		if ((.@ea & EAJ_UPPERMASK) == EAJ_SAGE)
+			.@grp = .@grp | 32;
+		if ((.@ea & EAJ_BASEMASK) == EAJ_ACOLYTE)
+			.@grp = .@grp | 1;
+		if ((.@ea & EAJ_UPPERMASK) == EAJ_PRIEST)
+			.@grp = .@grp | 2;
+		if (@cl_cls[.@i] == 4009)
+			.@grp = .@grp | 4;
+		if ((.@ea & EAJ_BASEMASK) == EAJ_MAGE)
+			.@grp = .@grp | 8;
+		if ((.@ea & EAJ_UPPERMASK) == EAJ_WIZARD)
+			.@grp = .@grp | 16;
+	}
+	callsub L_CmdGroups, .@grp;
+	if (.@grp & 192)
+		callsub L_Panic;	// a Bard or Dancer is here
 	// 3.2.0: the client's portraits (client/portraits.js) need each
 	// one's class and sex, "Name:class:sex|" (sex 0 female, 1 male).
 	if (.portraits) {
@@ -12171,6 +12229,74 @@ L_Gather:
 			dispbottom "@@event clcast " + .@cast$;
 		}
 	}
+	return;
+
+// 3.15.0: tells the client which command spells to show (bits getarg(0), see
+// L_Gather) when they changed. @cl_grp$ "" = not sent yet (login, a map change).
+L_CmdGroups:
+	if (@cl_grp$ == "" + getarg(0))
+		return;
+	@cl_grp$ = "" + getarg(0);
+	dispbottom "@@event clgrp " + getarg(0);	return;
+
+// 2026-11-28 (user's design): a Bard or Dancer in ATTACK mode (no song ordered) answers
+// someone in the party falling under 20% HP with Frost Joker (Bard line) or Scream
+// (Dancer line), ONCE per fall: @cl_pn_<aid> marks who is under 20%, cleared at 20%+,
+// so the same person can set it off again only after being healed and falling again.
+// Both hit the party too (rAthena BCT_ENEMY|BCT_PARTY), hence once, not every turn.
+// The engine never casts them itself (db/population_strategy.yml Bard/Dancer Ban).
+// Attached to you, from L_Gather (@cl_* = your companions on this map).
+L_Panic:
+	.@me = getcharid(3);
+	.@new$ = "";
+	.@hp = readparam(Hp);
+	.@mhp = readparam(MaxHp);
+	if (.@hp > 0 && .@hp * 5 < .@mhp) {
+		if (!getd("@cl_pn_" + .@me)) {
+			setd "@cl_pn_" + .@me, 1;
+			.@new$ = strcharinfo(0);
+		}
+	} else if (.@hp * 5 >= .@mhp)
+		setd "@cl_pn_" + .@me, 0;
+	for (.@i = 0; .@i < @cl_n; .@i++) {
+		.@a = @cl_aid[.@i];
+		if (@cl_hp[.@i] > 0 && @cl_hp[.@i] * 5 < @cl_mhp[.@i]) {
+			if (!getd("@cl_pn_" + .@a)) {
+				setd "@cl_pn_" + .@a, 1;
+				if (.@new$ == "")
+					.@new$ = @cl_nm$[.@i];
+			}
+		} else if (@cl_hp[.@i] * 5 >= @cl_mhp[.@i])
+			setd "@cl_pn_" + .@a, 0;
+	}
+	if (.@new$ == "")
+		return;
+	// The first performer free to do it: alive, no song order, not performing, 20 SP.
+	for (.@i = 0; .@i < @cl_n; .@i++) {
+		.@cls = @cl_cls[.@i];
+		.@sk$ = "";
+		if (.@cls == 19 || .@cls == 4020 || .@cls == 4042)
+			.@sk$ = "BA_FROSTJOKER";
+		else if (.@cls == 20 || .@cls == 4021 || .@cls == 4043)
+			.@sk$ = "DC_SCREAM";
+		if (.@sk$ == "" || @cl_hp[.@i] <= 0 || @cl_sp[.@i] < 20)
+			continue;
+		.@a = @cl_aid[.@i];
+		if (getd("$@cpo_song_" + .@a + "$") != "")
+			continue;	// support mode: playing your song
+		.@dance = 0;
+		if (attachrid(.@a, 1)) {
+			.@dance = getstatus(SC_DANCING, 1) + getstatus(SC_MARIONETTE);	// Marionette Me: no other skill
+			attachrid .@me;
+		}
+		if (.@dance)
+			continue;
+		unitskilluseid .@a, .@sk$, 5, .@a;
+		unittalk .@a, @cl_nm$[.@i] + " : " + (.@sk$ == "BA_FROSTJOKER" ? "Hold it right there, everyone!" : "Kyaaa! Back off!");
+		debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " PANIC " + .@new$ + " under 20% HP: " + @cl_nm$[.@i] + " casts " + .@sk$;
+		return;
+	}
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " PANIC " + .@new$ + " under 20% HP: no performer free (all on a song order, performing or low SP)";
 	return;
 
 // Personality from the class family.

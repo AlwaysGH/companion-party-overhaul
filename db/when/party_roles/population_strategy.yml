@@ -900,19 +900,3 @@ Body:
             When: [not_enemy_stripweapon, self_sp_pct_ge30]
             Claim: { Name: ct.divest, For: 15000 }
             Cooldown: 8000
-      - Job: Bard
-        Rules:
-          - Name: ct_bard_bragi
-            Priority: 50
-            Cast: BA_POEMBRAGI
-            Target: self
-            When: self_sp_pct_ge40
-            Cooldown: 120000
-      - Job: Dancer
-        Rules:
-          - Name: ct_dancer_humming
-            Priority: 50
-            Cast: DC_HUMMING
-            Target: self
-            When: self_sp_pct_ge40
-            Cooldown: 120000

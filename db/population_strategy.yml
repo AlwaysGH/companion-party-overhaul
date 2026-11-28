@@ -1011,10 +1011,9 @@ Body:
   # code. The Cooldown (6.5 s, longer than the code) keeps it to one answer a press; the
   # code lasting 6 s lets a companion busy casting answer once it's free (the user's rule:
   # a command beats any rule not yet cast, and comes right after a cast already started).
-  # Codes: 1 Focus, 2 Fall Back, 3 and 4 free (were Gather, Hold) | Priest 5 Heal, 6 Buff, 7 Kyrie,
-  # 8 Cure, 9 Pneuma, 10 Safety Wall, 11 Sanctuary, 12 Assumptio, 14 Resurrect.
-  # (13 Lex Aeterna is cast by the script on the monster you click.) Other classes
-  # reuse 5-15: each class only reads its own.
+  # Codes: 1 Focus, 2 Fall Back, 14 Resurrect. 3.15.0: every other command (Priest,
+  # Wizard) is cast by the script itself, so the engine can't delay or refuse it;
+  # codes 3-13 and 15 are free.
   - Mob: All
     Jobs:
       - Job: All
@@ -1033,90 +1032,32 @@ Body:
             Cooldown: 6500
             Retreat: owner
 
+      # 2026-11-28 (user's design): Bards and Dancers have two modes, chosen by you.
+      # SUPPORT = you ordered a song (CPO command): they play it until Stop or another order.
+      # ATTACK = no order: they fight like archers and never sing on their own.
+      # So the engine may never pick a performance skill, nor Frost Joker / Scream (they
+      # hit the party too). Those come only from the script (npc/companion_commands.txt:
+      # the songs you order; companion_life.txt L_Panic: Frost Joker / Scream once each
+      # time someone in the party drops under 20% HP, in attack mode). Ban binds the
+      # engine and every plan's rules, not a script's unitskilluseid. Marionette Control
+      # too: it locks its caster out of every other skill while the pair stays within 7
+      # cells (rAthena status.cpp) = Avadro's songs all refused (11-28).
+      - Job: [Bard, Dancer]
+        Ban: [BA_WHISTLE, BA_ASSASSINCROSS, BA_POEMBRAGI, BA_APPLEIDUN, BA_DISSONANCE, BA_FROSTJOKER,
+              DC_HUMMING, DC_FORTUNEKISS, DC_SERVICEFORYOU, DC_DONTFORGETME, DC_UGLYDANCE, DC_SCREAM,
+              BD_ADAPTATION, BD_ENCORE, BD_LULLABY, BD_RICHMANKIM, BD_ETERNALCHAOS,
+              BD_DRUMBATTLEFIELD, BD_RINGNIBELUNGEN, BD_ROKISWEIL, BD_INTOABYSS,
+              BD_SIEGFRIED, CG_MOONLIT, CG_HERMODE, CG_MARIONETTE]
+
       - Job: [Acolyte, Priest]
         Exact: true
         Rules:
-          # A command waiting and you out of her reach (most of her spells reach about 9
-          # cells): she walks over first, then the command below casts once you are in range.
+          # Resurrect waiting and you out of her reach (9 cells): she walks over first,
+          # then the rule below raises the fallen once in range.
           - Name: cpo_cmd_come_closer
             Priority: 126
-            When:
-              AND:
-                - master_distance_ge8
-                - OR: [
-                  { AND: [self_reuse_refresh, not_self_reuse_stormblast, self_reuse_crushstrike, not_self_reuse_millenniumshield] },
-                  { AND: [not_self_reuse_refresh, self_reuse_stormblast, self_reuse_crushstrike, not_self_reuse_millenniumshield] },
-                  { AND: [self_reuse_refresh, self_reuse_stormblast, self_reuse_crushstrike, not_self_reuse_millenniumshield] },
-                  { AND: [not_self_reuse_refresh, not_self_reuse_stormblast, not_self_reuse_crushstrike, self_reuse_millenniumshield] },
-                  { AND: [self_reuse_refresh, not_self_reuse_stormblast, not_self_reuse_crushstrike, self_reuse_millenniumshield] },
-                  { AND: [not_self_reuse_refresh, self_reuse_stormblast, not_self_reuse_crushstrike, self_reuse_millenniumshield] },
-                  { AND: [self_reuse_refresh, self_reuse_stormblast, not_self_reuse_crushstrike, self_reuse_millenniumshield] },
-                  { AND: [not_self_reuse_refresh, not_self_reuse_stormblast, self_reuse_crushstrike, self_reuse_millenniumshield] },
-                  { AND: [not_self_reuse_refresh, self_reuse_stormblast, self_reuse_crushstrike, self_reuse_millenniumshield] }
-                  ]
+            When: [master_distance_ge8, not_self_reuse_refresh, self_reuse_stormblast, self_reuse_crushstrike, self_reuse_millenniumshield]
             Retreat: owner
-          - Name: cpo_cmd_heal
-            Priority: 128
-            When: [self_reuse_refresh, not_self_reuse_stormblast, self_reuse_crushstrike, not_self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: AL_HEAL
-            Target: owner
-          - Name: cpo_cmd_bless
-            Priority: 128
-            When: [not_self_reuse_refresh, self_reuse_stormblast, self_reuse_crushstrike, not_self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: AL_BLESSING
-            Target: owner
-          - Name: cpo_cmd_agi
-            Priority: 127
-            When: [not_self_reuse_refresh, self_reuse_stormblast, self_reuse_crushstrike, not_self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: AL_INCAGI
-            Target: owner
-          - Name: cpo_cmd_kyrie
-            Priority: 128
-            When: [self_reuse_refresh, self_reuse_stormblast, self_reuse_crushstrike, not_self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: PR_KYRIE
-            Target: owner
-            OnePerParty: true
-          - Name: cpo_cmd_cure
-            Priority: 128
-            When: [not_self_reuse_refresh, not_self_reuse_stormblast, not_self_reuse_crushstrike, self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: PR_STRECOVERY
-            Target: owner
-            OnePerParty: true
-          - Name: cpo_cmd_pneuma
-            Priority: 128
-            When: [self_reuse_refresh, not_self_reuse_stormblast, not_self_reuse_crushstrike, self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: AL_PNEUMA
-            Target: owner
-            OnePerParty: true
-          - Name: cpo_cmd_safetywall
-            Priority: 128
-            When: [not_self_reuse_refresh, self_reuse_stormblast, not_self_reuse_crushstrike, self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: MG_SAFETYWALL
-            Target: owner
-            Consume: true
-            OnePerParty: true
-          - Name: cpo_cmd_sanctuary
-            Priority: 128
-            When: [self_reuse_refresh, self_reuse_stormblast, not_self_reuse_crushstrike, self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: PR_SANCTUARY
-            Target: owner
-            Consume: true
-            OnePerParty: true
-          - Name: cpo_cmd_assumptio
-            Priority: 128
-            When: [not_self_reuse_refresh, not_self_reuse_stormblast, self_reuse_crushstrike, self_reuse_millenniumshield]
-            Cooldown: 6500
-            Cast: HP_ASSUMPTIO
-            Target: owner
-            OnePerParty: true
           - Name: cpo_cmd_resurrect
             Priority: 128
             When: [not_self_reuse_refresh, self_reuse_stormblast, self_reuse_crushstrike, self_reuse_millenniumshield]
