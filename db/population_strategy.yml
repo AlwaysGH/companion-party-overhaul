@@ -131,6 +131,25 @@ Body:
             Priority: 100
             Cast: PR_STRECOVERY
             Target: { Ally: having, Status: SC_FREEZE }
+          # CPO 3.16.1 (user: no "Cure Me" button, the Priest cures by itself). Only the
+          # engine's own random Cure rows did this before, and a boss fight turns those off
+          # (Allow: [] in the boss healer plan). Below the heals, above the buffs.
+          - Name: cure_stun
+            Priority: 76
+            Cast: PR_STRECOVERY
+            Target: { Ally: having, Status: SC_STUN }
+          - Name: cure_silence
+            Priority: 76
+            Cast: AL_CURE
+            Target: { Ally: having, Status: SC_SILENCE }
+          - Name: cure_blind
+            Priority: 76
+            Cast: AL_CURE
+            Target: { Ally: having, Status: SC_BLIND }
+          - Name: cure_confusion
+            Priority: 76
+            Cast: AL_CURE
+            Target: { Ally: having, Status: SC_CONFUSION }
           # And stays on it while it can: below "near whoever is hit" (73), so heals reach first.
           - Name: onto_sanctuary_healer
             Priority: 72
@@ -958,13 +977,8 @@ Body:
             Cast: PR_TURNUNDEAD
             Target: { Enemy: attacking, Race: Undead }
             When: self_sp_ge150
-          # Holy on the melee's weapons.
-          - Name: aspersio
-            Priority: 55
-            Cast: PR_ASPERSIO
-            Target: { Ally: missing, Status: SC_ASPERSIO, Job: [Knight, Crusader, Assassin, Rogue, Blacksmith, Monk, Star_Gladiator] }
-            When: self_sp_ge120
-            Consume: true                  # a Holy Water, once companions carry them
+          # (3.16.1: the Aspersio rule on the melee's weapons is gone: Holy Water only on
+          # your command, Aspersio Me.)
 
   # Demons: Sanctuary hurts them as it does the undead (Heal does not).
   - Mob: { Race: Demon }
@@ -988,19 +1002,8 @@ Body:
             When: self_sp_ge150
             Cooldown: 6000
 
-  # Ghost: a plain weapon does little or nothing to it. Holy on the melee's weapons.
-  - Mob: { Element: Ghost }
-    Jobs:
-      - Job: Priest
-        Build: healer
-        Requires: { Role: [support, none] }
-        Rules:
-          - Name: aspersio
-            Priority: 55
-            Cast: PR_ASPERSIO
-            Target: { Ally: missing, Status: SC_ASPERSIO, Job: [Knight, Crusader, Assassin, Rogue, Blacksmith, Monk, Star_Gladiator] }
-            When: self_sp_ge120
-            Consume: true
+  # (Ghost: the Priest's Aspersio on the melee's weapons was here; 3.16.1 removed it,
+  # Holy Water only on your command, Aspersio Me.)
 
   # --- CPO command skills (Alt+S, Etc tab) -------------------------------------
   # Passives to the game: pressing one on the F-bar sends nothing to the server (no cast
@@ -1042,12 +1045,45 @@ Body:
       # engine and every plan's rules, not a script's unitskilluseid. Marionette Control
       # too: it locks its caster out of every other skill while the pair stays within 7
       # cells (rAthena status.cpp) = Avadro's songs all refused (11-28).
+      # 3.16.1 (user: "no auto cast = no wasted Glistening Coats"; Holy Water the same): the
+      # engine's own rows cast these on a random party member over and over (the Creator's
+      # Full Chemical Protection has no "already on" check), each using up an item from the
+      # bag. Now only your commands cast them (Protect My Gear, Aspersio Me): the Ban binds
+      # the engine and every plan's rules, not a script's unitskilluseid (as the songs).
+      - Job: Alchemist
+        Build: ct_no_coats
+        Ban: [CR_FULLPROTECTION, AM_CP_WEAPON, AM_CP_SHIELD, AM_CP_ARMOR, AM_CP_HELM]
+      - Job: Priest
+        Build: ct_no_holywater
+        Ban: [PR_ASPERSIO]
       - Job: [Bard, Dancer]
         Ban: [BA_WHISTLE, BA_ASSASSINCROSS, BA_POEMBRAGI, BA_APPLEIDUN, BA_DISSONANCE, BA_FROSTJOKER,
               DC_HUMMING, DC_FORTUNEKISS, DC_SERVICEFORYOU, DC_DONTFORGETME, DC_UGLYDANCE, DC_SCREAM,
               BD_ADAPTATION, BD_ENCORE, BD_LULLABY, BD_RICHMANKIM, BD_ETERNALCHAOS,
               BD_DRUMBATTLEFIELD, BD_RINGNIBELUNGEN, BD_ROKISWEIL, BD_INTOABYSS,
               BD_SIEGFRIED, CG_MOONLIT, CG_HERMODE, CG_MARIONETTE]
+        # 3.16.1 (user: "stay close while songs play"): while performing (SC_DANCING, which
+        # here only ever means a song you ordered: the engine may start none, see Ban) a
+        # performer can't attack (rAthena status.cpp), so the attack mode walked it after
+        # monsters it couldn't hit, and the archer step-back (ct_rng_step_back, 61) moved
+        # it about; the song stays where it started. Now: back to you once 3+ cells away
+        # (79), else stand still (78). Boss mechanics (80-99) still outrank both; under
+        # 40% HP it kites round the Priest (100). Without SC_DANCING none of these apply,
+        # so attack mode is untouched.
+        Rules:
+          - Name: ct_song_hurt
+            Priority: 100
+            When: [self_dancing, self_hp_pct_lt40]
+            Target: { Ally: nearest, Job: Priest, NotSelf: true, NotOwner: true, Range: 14 }
+            Kite: { Away: 3, Within: 5, Gap: 2 }
+          - Name: ct_song_back
+            Priority: 79
+            When: [self_dancing, master_distance_ge3]
+            Retreat: owner
+          - Name: ct_song_hold
+            Priority: 78
+            When: self_dancing
+            Hold: true
 
       - Job: [Acolyte, Priest]
         Exact: true

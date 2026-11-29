@@ -3583,8 +3583,11 @@ OnTick:
 	// 15 s went by: the rescuer and the fallen come back to you like the rest did.
 	if (@cl_so_rcl) {
 		.@fi = inarray(@cl_aid[0], @cl_so_rcf);
-		if (!@cl_so_rcup && .@fi >= 0 && @cl_hp[.@fi] > 0)
-			@cl_so_rcup = .@sec + 3;
+		// 3.16.1: nested, not one && chain: both sides run, so @cl_hp[-1] ended the tick.
+		if (!@cl_so_rcup && .@fi >= 0) {
+			if (@cl_hp[.@fi] > 0)
+				@cl_so_rcup = .@sec + 3;
+		}
 		if (.@sec >= @cl_so_rcl || (@cl_so_rcup && .@sec >= @cl_so_rcup)) {
 			setd "@cl_rcskip_" + @cl_so_rcf, 0;
 			setd "@cl_rcskip_" + @cl_so_rcr, 0;
@@ -3905,9 +3908,6 @@ OnTick:
 	// 3.8.0: potions and food, the user's rules (L_Drink).
 	if (.drink_hp > 0)
 		callsub L_Drink, .@sec;
-	// 3.8.1: gear you gave that waits for the engine to take back the old piece.
-	if (getarraysize(@cl_pwl))
-		callsub L_WearLater;
 
 	// Arriving somewhere.
 	if (@cl_mapat && .@sec >= @cl_mapat && !@cl_incombat) {
@@ -7120,7 +7120,8 @@ OnCmdBag:
 		// before comes back to you first (a trade swaps it the same way).
 		.@loc = getiteminfo(.@id, ITEMINFO_LOCATIONS);
 		.@type = getiteminfo(.@id, ITEMINFO_TYPE);
-		if ((.@type == IT_WEAPON || .@type == IT_ARMOR) && .@loc > 0 && .@amt == 1 && .@ident) {
+		// 3.16.1: shadow gear (renewal) goes on too, as a trade does.
+		if ((.@type == IT_WEAPON || .@type == IT_ARMOR || .@type == IT_SHADOWGEAR) && .@loc > 0 && .@amt == 1 && .@ident) {
 			.@gm = 0;
 			if (query_sql("SELECT given_mask FROM cp_companion_persistence WHERE owner_char_id = " + getcharid(0)
 					+ " AND name = '" + escape_sql(.@nm$) + "' LIMIT 1", .@gmv) > 0)
@@ -7156,6 +7157,13 @@ OnCmdBag:
 				else
 					.@t = EQP_ACC_L;
 			}
+			// 3.16.1: a shadow earring or pendant that fits either side: a free side, else the left.
+			if (.@loc == EQP_SHADOW_ACC_RL) {
+				if (getequipid(EQI_SHADOW_ACC_L, .@c) <= 0 || getequipid(EQI_SHADOW_ACC_R, .@c) <= 0)
+					.@t = 0;
+				else
+					.@t = EQP_SHADOW_ACC_L;
+			}
 			.@ok = 1;
 			.@extra$ = "";
 			if (.@t & .@dm) {
@@ -7167,36 +7175,51 @@ OnCmdBag:
 					.@extra$ += " " + substr(.@back$, 3, getstrlen(.@back$) - 1);
 				}
 			}
-			if (.@ok && (.@t & .@gm)) {
-				// Traded gear: the engine's own way back (as the Take back button).
-				setarray .@bit, EQP_HEAD_LOW, EQP_HAND_R, EQP_GARMENT, EQP_ACC_L, EQP_ARMOR, EQP_HAND_L, EQP_SHOES, EQP_ACC_R, EQP_HEAD_TOP, EQP_HEAD_MID;
-				setarray .@word$, "headlow", "weapon", "garment", "accl", "armor", "shield", "shoes", "accr", "headtop", "headmid";
-				.@slots$ = "";
-				for (.@s = 0; .@s < getarraysize(.@bit); .@s++) {
-					if (.@t & .@gm & .@bit[.@s])
-						.@slots$ += " " + .@word$[.@s];
+			// Yours in that slot (traded, or anything worn by a companion that started
+			// unequipped): off and back to you here and now, then the new piece goes on.
+			// 3.16.1: was "@companion gear" + a 10 s wait for the engine's saved record
+			// (given_mask), which only updates at the engine's next save; with "start
+			// unequipped" every worn slot counts as yours, so a second piece for a slot
+			// often timed out and sat in the bag. Slots our own record covers were
+			// handled just above (L_DgBack), so they are left out here.
+			.@take = .@t & .@gm;
+			if (.@take & .@dm)
+				.@take = .@take ^ (.@take & .@dm);
+			if (.@ok && .@take) {
+				setarray .@eb, EQP_HEAD_TOP, EQP_HEAD_MID, EQP_HEAD_LOW, EQP_ARMOR, EQP_HAND_R, EQP_HAND_L, EQP_GARMENT, EQP_SHOES,
+					EQP_ACC_L, EQP_ACC_R, EQP_COSTUME_HEAD_TOP, EQP_COSTUME_HEAD_MID, EQP_COSTUME_HEAD_LOW, EQP_COSTUME_GARMENT,
+					EQP_SHADOW_ARMOR, EQP_SHADOW_WEAPON, EQP_SHADOW_SHIELD, EQP_SHADOW_SHOES, EQP_SHADOW_ACC_R, EQP_SHADOW_ACC_L;
+				setarray .@ei, EQI_HEAD_TOP, EQI_HEAD_MID, EQI_HEAD_LOW, EQI_ARMOR, EQI_HAND_R, EQI_HAND_L, EQI_GARMENT, EQI_SHOES,
+					EQI_ACC_L, EQI_ACC_R, EQI_COSTUME_HEAD_TOP, EQI_COSTUME_HEAD_MID, EQI_COSTUME_HEAD_LOW, EQI_COSTUME_GARMENT,
+					EQI_SHADOW_ARMOR, EQI_SHADOW_WEAPON, EQI_SHADOW_SHIELD, EQI_SHADOW_SHOES, EQI_SHADOW_ACC_R, EQI_SHADOW_ACC_L;
+				.@back = 0;
+				for (.@s = 0; .@s < getarraysize(.@eb); .@s++) {
+					if (!(.@take & .@eb[.@s]))
+						continue;
+					.@wid = getequipid(.@ei[.@s], .@c);
+					if (.@wid <= 0)
+						continue;	// empty by now (a two-hander came off with the other hand)
+					getinventorylist .@c;
+					.@cnt = getvar(@inventorylist_count, .@c);
+					for (.@j = 0; .@j < .@cnt; .@j++) {
+						if (getvar(@inventorylist_id[.@j], .@c) == .@wid && (getvar(@inventorylist_equip[.@j], .@c) & .@eb[.@s]))
+							break;
+					}
+					if (.@j >= .@cnt)
+						continue;
+					if (!checkweight(.@wid, 1)) {
+						.@ok = 0;
+						.@msg$ += " It's in the bag: you can't carry the " + getitemname(.@wid) + " it wears there.";
+						break;
+					}
+					unequip .@ei[.@s], .@c;
+					callsub L_ToYou, .@c, .@j, 1;	// off now, still at the same index in its bag
+					.@back++;
 				}
-				if (.@t & .@gm & (EQP_COSTUME_HEAD_TOP | EQP_COSTUME_HEAD_MID | EQP_COSTUME_HEAD_LOW | EQP_COSTUME_GARMENT))
-					.@slots$ += " costume";
-				if (.@slots$ != "") {
-					atcommand "@companion gear " + .@nm$ + .@slots$;
-					.@extra$ += " What you gave for that slot went back to you.";
-					// 3.8.1: the engine does that a moment later, not now, and takes
-					// back whatever the slot holds by then: the new piece, if it went
-					// on at once (a player's report, 2 Skull Rings: the new one came
-					// straight back). So it goes on once the engine is done (L_WearLater).
-					.@later = 1;
-				}
+				if (.@back)
+					.@extra$ += " What it wore there went back to you.";
 			}
-			if (.@ok && .@later) {
-				if (!getd("@cl_pw_" + .@c))
-					@cl_pwl[getarraysize(@cl_pwl)] = .@c;
-				setd "@cl_pw_" + .@c, .@id;
-				setd "@cl_pwt_" + .@c, .@t;
-				setd "@cl_pwx_" + .@c, gettimetick(0) + 10000;
-				setd "@cl_pwn_" + .@c + "$", .@nm$;
-				.@msg$ = .@nm$ + " is taking the old one off first: the " + getitemname(.@id) + " goes on in a moment." + .@extra$;
-			} else if (.@ok)
+			if (.@ok)
 				.@msg$ = callsub(L_WearNow, .@c, .@nm$, .@id, .@t, .@aid, .@extra$, .@msg$);
 		}
 		callsub L_BagReply, .@req$, "OK|" + .@msg$;
@@ -8455,9 +8478,11 @@ L_DgMask:
 	if (.@rec$ == "")
 		return 0;
 	setarray .@eb, EQP_HEAD_TOP, EQP_HEAD_MID, EQP_HEAD_LOW, EQP_ARMOR, EQP_HAND_R, EQP_HAND_L, EQP_GARMENT, EQP_SHOES,
-		EQP_ACC_L, EQP_ACC_R, EQP_COSTUME_HEAD_TOP, EQP_COSTUME_HEAD_MID, EQP_COSTUME_HEAD_LOW, EQP_COSTUME_GARMENT;
+		EQP_ACC_L, EQP_ACC_R, EQP_COSTUME_HEAD_TOP, EQP_COSTUME_HEAD_MID, EQP_COSTUME_HEAD_LOW, EQP_COSTUME_GARMENT,
+		EQP_SHADOW_ARMOR, EQP_SHADOW_WEAPON, EQP_SHADOW_SHIELD, EQP_SHADOW_SHOES, EQP_SHADOW_ACC_R, EQP_SHADOW_ACC_L;
 	setarray .@ei, EQI_HEAD_TOP, EQI_HEAD_MID, EQI_HEAD_LOW, EQI_ARMOR, EQI_HAND_R, EQI_HAND_L, EQI_GARMENT, EQI_SHOES,
-		EQI_ACC_L, EQI_ACC_R, EQI_COSTUME_HEAD_TOP, EQI_COSTUME_HEAD_MID, EQI_COSTUME_HEAD_LOW, EQI_COSTUME_GARMENT;
+		EQI_ACC_L, EQI_ACC_R, EQI_COSTUME_HEAD_TOP, EQI_COSTUME_HEAD_MID, EQI_COSTUME_HEAD_LOW, EQI_COSTUME_GARMENT,
+		EQI_SHADOW_ARMOR, EQI_SHADOW_WEAPON, EQI_SHADOW_SHIELD, EQI_SHADOW_SHOES, EQI_SHADOW_ACC_R, EQI_SHADOW_ACC_L;
 	explode(.@e$, .@rec$, ";");
 	.@mask = 0;
 	.@keep$ = "";
@@ -8523,9 +8548,11 @@ L_DgBack:
 	if (!checkweight(.@id, 1))
 		return "ERR|You can't carry the " + getitemname(.@id) + " it wears there.";
 	setarray .@eb, EQP_HEAD_TOP, EQP_HEAD_MID, EQP_HEAD_LOW, EQP_ARMOR, EQP_HAND_R, EQP_HAND_L, EQP_GARMENT, EQP_SHOES,
-		EQP_ACC_L, EQP_ACC_R, EQP_COSTUME_HEAD_TOP, EQP_COSTUME_HEAD_MID, EQP_COSTUME_HEAD_LOW, EQP_COSTUME_GARMENT;
+		EQP_ACC_L, EQP_ACC_R, EQP_COSTUME_HEAD_TOP, EQP_COSTUME_HEAD_MID, EQP_COSTUME_HEAD_LOW, EQP_COSTUME_GARMENT,
+		EQP_SHADOW_ARMOR, EQP_SHADOW_WEAPON, EQP_SHADOW_SHIELD, EQP_SHADOW_SHOES, EQP_SHADOW_ACC_R, EQP_SHADOW_ACC_L;
 	setarray .@ei, EQI_HEAD_TOP, EQI_HEAD_MID, EQI_HEAD_LOW, EQI_ARMOR, EQI_HAND_R, EQI_HAND_L, EQI_GARMENT, EQI_SHOES,
-		EQI_ACC_L, EQI_ACC_R, EQI_COSTUME_HEAD_TOP, EQI_COSTUME_HEAD_MID, EQI_COSTUME_HEAD_LOW, EQI_COSTUME_GARMENT;
+		EQI_ACC_L, EQI_ACC_R, EQI_COSTUME_HEAD_TOP, EQI_COSTUME_HEAD_MID, EQI_COSTUME_HEAD_LOW, EQI_COSTUME_GARMENT,
+		EQI_SHADOW_ARMOR, EQI_SHADOW_WEAPON, EQI_SHADOW_SHIELD, EQI_SHADOW_SHOES, EQI_SHADOW_ACC_R, EQI_SHADOW_ACC_L;
 	for (.@s = 0; .@s < getarraysize(.@eb); .@s++) {
 		if (.@m & .@eb[.@s]) {
 			unequip .@ei[.@s], .@c;
@@ -8582,9 +8609,11 @@ L_WearNow:
 	.@msg$ = getarg(6);
 	.@loc = getiteminfo(.@id, ITEMINFO_LOCATIONS);
 	setarray .@eb, EQP_HEAD_TOP, EQP_HEAD_MID, EQP_HEAD_LOW, EQP_ARMOR, EQP_HAND_R, EQP_HAND_L, EQP_GARMENT, EQP_SHOES,
-		EQP_ACC_L, EQP_ACC_R, EQP_COSTUME_HEAD_TOP, EQP_COSTUME_HEAD_MID, EQP_COSTUME_HEAD_LOW, EQP_COSTUME_GARMENT;
+		EQP_ACC_L, EQP_ACC_R, EQP_COSTUME_HEAD_TOP, EQP_COSTUME_HEAD_MID, EQP_COSTUME_HEAD_LOW, EQP_COSTUME_GARMENT,
+		EQP_SHADOW_ARMOR, EQP_SHADOW_WEAPON, EQP_SHADOW_SHIELD, EQP_SHADOW_SHOES, EQP_SHADOW_ACC_R, EQP_SHADOW_ACC_L;
 	setarray .@ei, EQI_HEAD_TOP, EQI_HEAD_MID, EQI_HEAD_LOW, EQI_ARMOR, EQI_HAND_R, EQI_HAND_L, EQI_GARMENT, EQI_SHOES,
-		EQI_ACC_L, EQI_ACC_R, EQI_COSTUME_HEAD_TOP, EQI_COSTUME_HEAD_MID, EQI_COSTUME_HEAD_LOW, EQI_COSTUME_GARMENT;
+		EQI_ACC_L, EQI_ACC_R, EQI_COSTUME_HEAD_TOP, EQI_COSTUME_HEAD_MID, EQI_COSTUME_HEAD_LOW, EQI_COSTUME_GARMENT,
+		EQI_SHADOW_ARMOR, EQI_SHADOW_WEAPON, EQI_SHADOW_SHIELD, EQI_SHADOW_SHOES, EQI_SHADOW_ACC_R, EQI_SHADOW_ACC_L;
 	for (.@s = 0; .@s < getarraysize(.@eb); .@s++)
 		.@old[.@s] = (.@t & .@eb[.@s]) ? getequipid(.@ei[.@s], .@c) : 0;
 	// rAthena puts an accessory on the right unless only the left is free,
@@ -8687,48 +8716,6 @@ L_WearNow:
 	.@rec$ = modstore_get("char", "dg.c" + .@c, "");
 	modstore_set "char", "dg.c" + .@c, .@rec$ + (.@rec$ == "" ? "" : ";") + .@m + "," + .@id + "," + .@own;
 	return .@nm$ + " put on the " + getitemname(.@id) + "." + .@extra$;
-
-// 3.8.1: gear waiting for the engine (the give's .@later): "@companion gear"
-// takes traded gear back a moment later, by its slot. Once the engine's record
-// (given_mask) no longer has that slot, the new piece goes on (L_WearNow);
-// after 10 s without that, it stays in the companion's bag. @cl_pwl: the
-// companions waiting; @cl_pw_/pwt_/pwx_<char id>, @cl_pwn_<char id>$: item, slot, deadline, name.
-L_WearLater:
-	.@now = gettimetick(0);
-	.@n = getarraysize(@cl_pwl);
-	.@left = 0;
-	for (.@k = 0; .@k < .@n; .@k++) {
-		.@c = @cl_pwl[.@k];
-		.@id = getd("@cl_pw_" + .@c);
-		.@t = getd("@cl_pwt_" + .@c);
-		.@nm$ = getd("@cl_pwn_" + .@c + "$");
-		if (.@id <= 0)
-			continue;
-		.@gm = 0;
-		if (query_sql("SELECT given_mask FROM cp_companion_persistence WHERE owner_char_id = " + getcharid(0)
-				+ " AND name = '" + escape_sql(.@nm$) + "' LIMIT 1", .@gmv) > 0)
-			.@gm = .@gmv;
-		.@aid = getcharid(3, .@nm$);
-		.@done = 0;
-		if (!(.@gm & .@t) && .@aid > 0) {
-			.@done = 1;
-			if (countitem(.@id, .@aid) > 0)
-				dispbottom "[Companions] " + callsub(L_WearNow, .@c, .@nm$, .@id, .@t, .@aid, "", ""), 0xFFCC66;
-		} else if (.@now >= getd("@cl_pwx_" + .@c)) {
-			.@done = 1;
-			dispbottom "[Companions] " + .@nm$ + " couldn't put on the " + getitemname(.@id) + ": it's in the bag. Try again in a moment.", 0xFFCC66;
-		}
-		if (.@done) {
-			setd "@cl_pw_" + .@c, 0;
-			continue;
-		}
-		.@keep[.@left] = .@c;
-		.@left++;
-	}
-	deletearray @cl_pwl;
-	if (.@left)
-		copyarray @cl_pwl[0], .@keep[0], .@left;
-	return;
 
 // "@@reply <request> <part>/<parts> <text>", 180 characters a line.
 L_BagReply:
@@ -9518,11 +9505,18 @@ L_Rescue:
 			if (.@w && getd("@cl_rs_d_" + .@aid)) {
 				setd "@cl_rs_w_" + .@aid, 0;
 				.@k = inarray(@cl_aid[0], .@w);
-				if (CL_DEBUG)
-					callsub L_Dbg, "rescue: " + @cl_nm$[.@i] + " is up" + (.@k >= 0 ? ", it and " + @cl_nm$[.@k] : ", it") + " fly back to you";
+				// 3.16.1: no ?: or && around [.@k]: both sides run, so [-1] ended the tick.
+				if (CL_DEBUG) {
+					.@both$ = ", it";
+					if (.@k >= 0)
+						.@both$ = ", it and " + @cl_nm$[.@k];
+					callsub L_Dbg, "rescue: " + @cl_nm$[.@i] + " is up" + .@both$ + " fly back to you";
+				}
 				callsub L_DangerRetreat, .@i;
-				if (.@k >= 0 && @cl_hp[.@k] > 0 && callsub(L_Roams, .@k))
-					callsub L_DangerRetreat, .@k, 1;
+				if (.@k >= 0) {
+					if (@cl_hp[.@k] > 0 && callsub(L_Roams, .@k))
+						callsub L_DangerRetreat, .@k, 1;
+				}
 				.@hold = 1;	// no hops this tick (the roamer list just changed)
 			}
 			setd "@cl_rs_w_" + .@aid, 0;
@@ -12202,6 +12196,13 @@ L_Gather:
 		if ((eaclass(.@cls) & EAJ_UPPERMASK) == EAJ_CRUSADER)
 			.@grp = .@grp | 512;	// Crusader, Paladin: Devotion Me
 		.@ea = eaclass(@cl_cls[.@i]);
+		// 3.16.1: Spirit Link Me, Protect My Gear, Enchant Poison Me.
+		if ((.@ea & EAJ_UPPERMASK) == EAJ_SOUL_LINKER)
+			.@grp = .@grp | 1024;
+		if ((.@ea & EAJ_UPPERMASK) == EAJ_ALCHEMIST)
+			.@grp = .@grp | 2048;
+		if ((.@ea & EAJ_UPPERMASK) == EAJ_ASSASSIN)
+			.@grp = .@grp | 4096;
 		if ((.@ea & EAJ_UPPERMASK) == EAJ_SAGE)
 			.@grp = .@grp | 32;
 		if ((.@ea & EAJ_BASEMASK) == EAJ_ACOLYTE)
@@ -12844,7 +12845,9 @@ L_QuizBuild:
 					continue;
 				if (.@kd == 5) {
 					// an item of another monster's that this one doesn't drop
-					.@x = $@MobDrop_item[rand($@MobDrop_count)];
+					.@x = $@MobDrop_item[0];	// 3.16.1: rand(1) ends the script (a 1-drop monster)
+					if ($@MobDrop_count > 1)
+						.@x = $@MobDrop_item[rand($@MobDrop_count)];
 					if (getiteminfo(.@x, ITEMINFO_TYPE) == IT_CARD || inarray(.@di, .@x) >= 0 || (.@nw && .@x == .@wv[0]))
 						continue;
 					.@wv[.@nw++] = .@x;

@@ -2580,9 +2580,9 @@ export default function init(parameters, api) {
     {
         const CMD = {
             'CPO: Focus My Target': 'focus', 'CPO: Fall Back': 'fallback',
-            'CPO: Stand By': 'standby', 'CPO: Heal Me': 'heal', 'CPO: Buff Me': 'buff', 'CPO: Kyrie Me': 'kyrie',
-            'CPO: Cure Me': 'cure', 'CPO: Pneuma Me': 'pneuma', 'CPO: Safety Wall Me': 'safetywall',
-            'CPO: Sanctuary Me': 'sanctuary', 'CPO: Assumptio Me': 'assumptio', 'CPO: Lex Aeterna': 'lex',
+            'CPO: Stand By': 'standby', 'CPO: Heal Me': 'heal', 'CPO: Buff Me': 'buff', 'CPO: Shield Me': 'kyrie',
+            'CPO: Pneuma Me': 'pneuma', 'CPO: Safety Wall Me': 'safetywall', 'CPO: Aspersio Me': 'aspersio',
+            'CPO: Sanctuary Me': 'sanctuary', 'CPO: Lex Aeterna': 'lex',
             'CPO: Resurrect': 'resurrect',
             'CPO: Storm Gust': 'stormgust', 'CPO: Lord of Vermilion': 'lov', 'CPO: Meteor Storm': 'meteor',
             'CPO: Quagmire': 'quagmire', 'CPO: Fire Wall': 'firewall', 'CPO: Ice Wall': 'icewall',
@@ -2593,6 +2593,7 @@ export default function init(parameters, api) {
             'CPO: Whistle': 'whistle', 'CPO: Service for You': 'service', 'CPO: Humming': 'humming',
             "CPO: Fortune's Kiss": 'fortune', "CPO: Don't Forget Me": 'dontforget', 'CPO: Stop the Song': 'stopsong',
             'CPO: Marionette Me': 'marionette', 'CPO: Devotion Me': 'devotion',
+            'CPO: Spirit Link Me': 'spiritlink', 'CPO: Protect My Gear': 'protect', 'CPO: Enchant Poison Me': 'poison',
         };
         // 3.15.0: the Wizard's spells need no click (the server picks the pack / the
         // closest monster); only Focus and Lex Aeterna show the targeting cursor.
@@ -2618,7 +2619,8 @@ export default function init(parameters, api) {
         // 3.15.0 (user): a command spell shows in Alt+S only while someone with you can
         // cast it. The server sends "@@event clgrp <bits>" (L_Gather): 1 Acolyte family,
         // 2 Priest line, 4 High Priest, 8 Mage family, 16 Wizard line, 32 Sage line,
-        // 64 Bard line, 128 Dancer line, 256 Clown or Gypsy, 512 Crusader line. On the F-bar a slot stays where you put it
+        // 64 Bard line, 128 Dancer line, 256 Clown or Gypsy, 512 Crusader line, 1024 Soul
+        // Linker line, 2048 Alchemist line, 4096 Assassin line. On the F-bar a slot stays where you put it
         // (removing it would lose your layout) but dims. Until the first clgrp arrives
         // nothing is hidden.
         const NEED = [
@@ -2628,9 +2630,10 @@ export default function init(parameters, api) {
             [3550, 'CPO: Apple of Idun', 64], [3551, 'CPO: Poem of Bragi', 64], [3552, 'CPO: Assassin Cross of Sunset', 64],
             [3553, 'CPO: Whistle', 64], [3554, 'CPO: Service for You', 128], [3555, 'CPO: Humming', 128],
             [3556, "CPO: Fortune's Kiss", 128], [3557, "CPO: Don't Forget Me", 128], [3558, 'CPO: Stop the Song', 192], [3559, 'CPO: Marionette Me', 256], [3560, 'CPO: Devotion Me', 512],
-            [3520, 'CPO: Heal Me', 1], [3521, 'CPO: Buff Me', 1], [3522, 'CPO: Kyrie Me', 2],
-            [3523, 'CPO: Cure Me', 2], [3524, 'CPO: Pneuma Me', 1], [3525, 'CPO: Sanctuary Me', 2],
-            [3526, 'CPO: Assumptio Me', 4], [3527, 'CPO: Lex Aeterna', 2], [3528, 'CPO: Resurrect', 2],
+            [3561, 'CPO: Spirit Link Me', 1024], [3562, 'CPO: Protect My Gear', 2048], [3563, 'CPO: Enchant Poison Me', 4096],
+            [3520, 'CPO: Heal Me', 1], [3521, 'CPO: Buff Me', 1], [3522, 'CPO: Shield Me', 2],
+            [3524, 'CPO: Pneuma Me', 1], [3525, 'CPO: Sanctuary Me', 2], [3564, 'CPO: Aspersio Me', 2],
+            [3527, 'CPO: Lex Aeterna', 2], [3528, 'CPO: Resurrect', 2],
             [3529, 'CPO: Safety Wall Me', 10], [3530, 'CPO: Storm Gust', 16], [3531, 'CPO: Lord of Vermilion', 16],
             [3532, 'CPO: Meteor Storm', 16], [3533, 'CPO: Quagmire', 16], [3534, 'CPO: Fire Wall', 8],
             [3535, 'CPO: Ice Wall', 16],

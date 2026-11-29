@@ -17,43 +17,62 @@ OnInit:
 	// Modes: 0 on you, 1 on your cell, 2 on the monster you click, 3 on the ground cell
 	// you click (lua/commands.lua), 5 on your cell but cast from where they stand (Land
 	// Protector: its reach is 2 cells), 6 a song (L_SongGo), 7 stop the songs (L_Stop),
-	// 8 Marionette Me (L_Marionette), 9 Devotion Me (L_Devotion).
+	// 8 Marionette Me (L_Marionette), 9 Devotion Me (L_Devotion), 10 Spirit Link Me (L_Link).
 	setarray .k_cmd$, "heal", "buff", "kyrie", "cure", "pneuma", "safetywall", "sanctuary", "assumptio", "lex",
 		"stormgust", "lov", "meteor", "quagmire", "firewall", "icewall",
 		"heavensdrive", "thunderstorm", "lp", "endowfire", "endowwater", "endowwind", "endowearth",
-		"idun", "bragi", "assassincross", "whistle", "service", "humming", "fortune", "dontforget", "stopsong", "marionette", "devotion";
+		"idun", "bragi", "assassincross", "whistle", "service", "humming", "fortune", "dontforget", "stopsong", "marionette", "devotion",
+		"spiritlink", "protect", "poison", "aspersio";
 	setarray .k_sk$, "AL_HEAL", "AL_BLESSING,AL_INCAGI", "PR_KYRIE", "PR_STRECOVERY", "AL_PNEUMA", "MG_SAFETYWALL", "PR_SANCTUARY", "HP_ASSUMPTIO", "PR_LEXAETERNA",
 		"WZ_STORMGUST", "WZ_VERMILION", "WZ_METEOR", "WZ_QUAGMIRE", "MG_FIREWALL", "WZ_ICEWALL",
 		"WZ_HEAVENDRIVE", "MG_THUNDERSTORM", "SA_LANDPROTECTOR", "SA_FLAMELAUNCHER", "SA_FROSTWEAPON", "SA_LIGHTNINGLOADER", "SA_SEISMICWEAPON",
-		"BA_APPLEIDUN", "BA_POEMBRAGI", "BA_ASSASSINCROSS", "BA_WHISTLE", "DC_SERVICEFORYOU", "DC_HUMMING", "DC_FORTUNEKISS", "DC_DONTFORGETME", "BD_ADAPTATION", "CG_MARIONETTE", "CR_DEVOTION";
+		"BA_APPLEIDUN", "BA_POEMBRAGI", "BA_ASSASSINCROSS", "BA_WHISTLE", "DC_SERVICEFORYOU", "DC_HUMMING", "DC_FORTUNEKISS", "DC_DONTFORGETME", "BD_ADAPTATION", "CG_MARIONETTE", "CR_DEVOTION",
+		"SL_SOULLINKER", "CR_FULLPROTECTION", "AS_ENCHANTPOISON", "PR_ASPERSIO";
 	setarray .k_nm$, "Heal", "Blessing", "Kyrie Eleison", "Status Recovery", "Pneuma", "Safety Wall", "Sanctuary", "Assumptio", "Lex Aeterna",
 		"Storm Gust", "Lord of Vermilion", "Meteor Storm", "Quagmire", "Fire Wall", "Ice Wall",
 		"Heaven's Drive", "Thunderstorm", "Land Protector", "Endow Fire", "Endow Water", "Endow Wind", "Endow Earth",
-		"Apple of Idun", "Poem of Bragi", "Assassin Cross of Sunset", "Whistle", "Service for You", "Humming", "Fortune's Kiss", "Don't Forget Me", "Stop", "Marionette Control", "Devotion";
+		"Apple of Idun", "Poem of Bragi", "Assassin Cross of Sunset", "Whistle", "Service for You", "Humming", "Fortune's Kiss", "Don't Forget Me", "Stop", "Marionette Control", "Devotion",
+		"Spirit Link", "Chemical Protection", "Enchant Poison", "Aspersio";
 	setarray .k_mode, 0, 0, 0, 0, 1, 1, 1, 0, 2,
 		3, 3, 3, 3, 3, 3,
 		3, 3, 5, 0, 0, 0, 0,
-		6, 6, 6, 6, 6, 6, 6, 6, 7, 8, 9;
+		6, 6, 6, 6, 6, 6, 6, 6, 7, 8, 9,
+		10, 0, 0, 0;
 	// 717 Blue Gemstone, 715 Yellow Gemstone; endows: 990 Red Blood, 991 Crystal Blue,
-	// 992 Wind of Verdure, 993 Green Live (rAthena db/pre-re/skill_db.yml ItemCost).
+	// 992 Wind of Verdure, 993 Green Live; 7139 Glistening Coat (Chemical Protection); 523 Holy Water (Aspersio)
+	// (rAthena db/pre-re/skill_db.yml ItemCost).
 	setarray .k_gem, 0, 0, 0, 0, 0, 717, 717, 0, 0,
 		0, 0, 0, 0, 0, 0,
 		0, 0, 717, 990, 991, 992, 993,
-		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0;
+		0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		0, 7139, 0, 523;
 	.k_gem2[17] = 715;	// Land Protector takes a Yellow Gemstone too
 	// Who can cast it, by class (L_CanUse): 1 Acolyte family (Priest, Monk), 2 Priest
 	// line, 3 High Priest, 4 Mage family (Mage, Wizard, Sage), 5 Wizard line, 6 Mage
 	// family or Priest line, 7 Wizard or Sage line, 8 Sage line, 9 Bard line, 10 Dancer
-	// line, 11 Bard or Dancer line, 12 Clown or Gypsy (Marionette), 13 Crusader line. The engine gives a companion its whole job tree at
+	// line, 11 Bard or Dancer line, 12 Clown or Gypsy (Marionette), 13 Crusader line,
+	// 14 Alchemist line, 15 Assassin line, 16 Soul Linker line. The engine gives a companion its whole job tree at
 	// max level, so class says who has it; .k_max is the level when it can't be read.
 	setarray .k_who, 1, 1, 2, 2, 1, 6, 2, 3, 2,
 		5, 5, 5, 5, 4, 5,
 		7, 4, 8, 8, 8, 8, 8,
-		9, 9, 9, 9, 10, 10, 10, 10, 11, 12, 13;
+		9, 9, 9, 9, 10, 10, 10, 10, 11, 12, 13,
+		16, 14, 15, 2;
 	setarray .k_max, 10, 10, 10, 1, 1, 10, 10, 5, 1,
 		10, 10, 10, 5, 10, 10,
 		5, 10, 5, 5, 5, 5, 5,
-		10, 10, 10, 10, 10, 10, 10, 10, 1, 1, 5;
+		10, 10, 10, 10, 10, 10, 10, 10, 1, 1, 5,
+		5, 5, 10, 5;
+	// 3.16.1: how close the caster must stand (default 9). Chemical Protection and
+	// Enchant Poison reach only 1 cell, and walking a companion next to you loses to its
+	// follow (11-29 test: Enathen stayed 2 cells off, 0 casts in 15 presses). So within 3
+	// cells they cast on you from where they stand (rAthena's ignore-range flag).
+	.k_reach[34] = 3;
+	.k_reach[35] = 3;
+	// 3.16.1 (user): "kyrie" is now Shield Me (a High Priest casts Assumptio instead, see
+	// L_Cast). "cure" and "assumptio" are retired: no button sends them any more, and the
+	// Priest cures by its rules (db/population_strategy.yml healer plan). Their entries stay
+	// so the indexes above don't move.
 	// Songs: skill id, as the performer's dance status keeps it (SC_DANCING val1 & 0xFFFF).
 	.k_id[22] = 322;	// BA_APPLEIDUN
 	.k_id[23] = 321;	// BA_POEMBRAGI
@@ -108,8 +127,13 @@ OnCmd:
 		for (.@i = 0; .@i < .@pn; .@i++) {
 			if (.@paid[.@i] == .@me || population_is_shell(.@paid[.@i]) != 3)
 				continue;
+			// 3.16.1: a released companion can still sit in the party list. unitexists
+			// is silent; rid2name on it logs "invalid RID" and gives "(null)", not "".
+			// Not one || chain: both sides run, so readparam would still see the name.
+			if (!unitexists(.@paid[.@i]))
+				continue;
 			.@nm$ = rid2name(.@paid[.@i]);
-			if (.@nm$ == "" || readparam(HP, .@nm$) <= 0)
+			if (readparam(HP, .@nm$) <= 0)
 				continue;
 			.@c[.@n] = .@paid[.@i];
 			.@cn$[.@n] = .@nm$;
@@ -164,8 +188,10 @@ OnCmd:
 			goto L_Marionette;
 		if (.k_mode[.@k] == 9)
 			goto L_Devotion;
-		// An endow goes on your weapon: none in hand, nothing to endow.
-		if (compare(.@cmd$, "endow")) {
+		if (.k_mode[.@k] == 10)
+			goto L_Link;
+		// An endow (or Enchant Poison) goes on your weapon: none in hand, nothing to coat.
+		if (compare(.@cmd$, "endow") || .@cmd$ == "poison" || .@cmd$ == "aspersio") {
 			if (getequipid(EQI_HAND_R) <= 0) {
 				dispbottom "[Companions] Hold a weapon first: " + .k_nm$[.@k] + " goes on your weapon.", 0xFFCC66;
 				end;
@@ -260,6 +286,9 @@ L_Cast:
 			.@why$ = "I need an instrument or a whip in hand to play that!";
 		else if (readparam(SP, .@cn$[.@i]) < callsub(L_SpCost, .@sk$[0], .@lv))
 			.@why$ = "Not enough SP for " + .@sname$ + "!";
+		// Shield Me: a High Priest goes first (Assumptio beats Kyrie).
+		if (.k_cmd$[.@k] == "kyrie" && .@cls == 4009)
+			.@d -= 100;
 		// Songs: already playing it on your order = nothing to do. Two performers: the
 		// one not on an order yet takes the new song, so both play.
 		if (.@why$ == "" && .@mode == 6) {
@@ -303,10 +332,76 @@ L_Cast:
 	}
 	.@aid = .@c[.@w];
 	.@nm$ = .@cn$[.@w];
-	// The level of each spell in the list (Buff: Blessing, then Increase AGI).
 	.@sl[0] = .@wlv;
+	// 3.16.1: Shield Me. A caster that knows Assumptio (High Priest; read from its skills,
+	// so a renewal Arch Bishop without it gets Kyrie) and has the SP casts that, else Kyrie.
+	if (.k_cmd$[.@k] == "kyrie") {
+		.@as = 0;
+		if (attachrid(.@aid, 1)) {
+			.@as = getskilllv("HP_ASSUMPTIO");
+			attachrid .@me;
+		} else if (readparam(Class, .@nm$) == 4009)
+			.@as = 5;
+		if (.@as > 0 && readparam(SP, .@nm$) >= callsub(L_SpCost, "HP_ASSUMPTIO", .@as)) {
+			.@sk$[0] = "HP_ASSUMPTIO";
+			.@sl[0] = .@as;
+			.@sname$ = "Assumptio";
+		}
+	}
+	// 3.16.1: Protect My Gear. A Creator (or Genetic) casts Full Chemical Protection;
+	// an Alchemist without it coats each piece you wear, one cast and one Glistening
+	// Coat each. A piece you don't wear is skipped (rAthena refuses a cast on it).
+	if (.k_cmd$[.@k] == "protect") {
+		.@fcp = -1;
+		if (attachrid(.@aid, 1)) {
+			.@fcp = getskilllv("CR_FULLPROTECTION");
+			attachrid .@me;
+		}
+		if (.@fcp < 0) {
+			.@cl = readparam(Class, .@nm$);
+			.@fcp = 0;
+			if (.@cl == 4019 || .@cl == 4071 || .@cl == 4078)
+				.@fcp = 5;
+		}
+		.@hs = 0;
+		if (getequipid(EQI_HAND_L) > 0) {
+			if (getiteminfo(getequipid(EQI_HAND_L), ITEMINFO_TYPE) == IT_ARMOR)
+				.@hs = 1;	// a shield, not a two-hander's other hand
+		}
+		deletearray .@sk$;
+		.@nsk = 0;
+		if (.@fcp > 0) {
+			.@sk$[0] = "CR_FULLPROTECTION";
+			.@nsk = 1;
+			.@sl[0] = .@fcp;
+		} else {
+			if (getequipid(EQI_HAND_R) > 0)
+				.@sk$[getarraysize(.@sk$)] = "AM_CP_WEAPON";
+			if (.@hs)
+				.@sk$[getarraysize(.@sk$)] = "AM_CP_SHIELD";
+			if (getequipid(EQI_ARMOR) > 0)
+				.@sk$[getarraysize(.@sk$)] = "AM_CP_ARMOR";
+			if (getequipid(EQI_HEAD_TOP) > 0)
+				.@sk$[getarraysize(.@sk$)] = "AM_CP_HELM";
+			.@nsk = getarraysize(.@sk$);
+			.@sl[0] = 5;
+			if (attachrid(.@aid, 1)) {
+				if (.@nsk > 0) {
+					.@v = getskilllv(.@sk$[0]);
+					if (.@v > 0)
+						.@sl[0] = .@v;
+				}
+				attachrid .@me;
+			}
+		}
+		if (!.@nsk || (.@fcp > 0 && getequipid(EQI_HAND_R) <= 0 && !.@hs && getequipid(EQI_ARMOR) <= 0 && getequipid(EQI_HEAD_TOP) <= 0)) {
+			unittalk .@aid, .@nm$ + " : You aren't wearing anything I can coat!";
+			end;
+		}
+	}
+	// The level of each spell in the list (Buff: Blessing, then Increase AGI).
 	for (.@s = 1; .@s < .@nsk; .@s++)
-		.@sl[.@s] = 10;	// Buff's Increase AGI: max when it can't be read
+		.@sl[.@s] = .k_max[.@k];	// Buff's Increase AGI: max when it can't be read
 	if (.@nsk > 1 && attachrid(.@aid, 1)) {
 		for (.@s = 1; .@s < .@nsk; .@s++) {
 			.@v = getskilllv(.@sk$[.@s]);
@@ -326,6 +421,9 @@ L_Cast:
 	.@seq = getd("$@cpo_seq_" + .@aid) + 1;
 	setd "$@cpo_seq_" + .@aid, .@seq;
 	.@farcast = (.@mode == 3 || .@mode == 5);
+	.@reach = 9;
+	if (.k_reach[.@k] > 0)
+		.@reach = .k_reach[.@k];
 	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed " + .k_cmd$[.@k] + " (" + .@how$ + "): " + .@nm$ + " casts " + .@sname$ + " Lv " + .@wlv + " (" + .@wd + " cells off; read attach/lv:" + .@read$ + ")";	detachrid;
 	.@log$ = "";
 	.@over = 0;
@@ -375,7 +473,7 @@ L_Cast:
 				getmapxy(.@pm$, .@px, .@py, BL_PC, .@nm$);
 				.@dx = .@px - .@tx;
 				.@dy = .@py - .@ty;
-				if (!.@farcast && max(.@dx, -.@dx, .@dy, -.@dy) > 9) {
+				if (!.@farcast && max(.@dx, -.@dx, .@dy, -.@dy) > .@reach) {
 					// Out of reach (only the spells on you or your cell now; the Wizard's cast
 					// from where it stands): 9 cells, measured as rAthena does (the larger of
 					// the x and y gaps). Walk to 6 cells off the spot, on the line to it. Ordered once, and again
@@ -391,8 +489,8 @@ L_Cast:
 					if (!.@walked || .@still >= 2) {
 						.@still = 0;
 						.@d = distance(.@px, .@py, .@tx, .@ty);
-						.@wx = .@tx + .@dx * 6 / .@d;
-						.@wy = .@ty + .@dy * 6 / .@d;
+						.@wx = .@tx + .@dx * min(6, .@reach) / .@d;	// 6 cells off, or right next to you
+						.@wy = .@ty + .@dy * min(6, .@reach) / .@d;
 						if (!checkcell(.@pm$, .@wx, .@wy, cell_chkpass)) {
 							.@wx = .@tx;
 							.@wy = .@ty;
@@ -404,7 +502,9 @@ L_Cast:
 					.@lx = .@px;
 					.@ly = .@py;
 				} else {
-					if (.@mode == 0)
+					if (.@mode == 0 && .k_reach[.@k] > 0)
+						unitskilluseid .@aid, .@sk$[.@s], .@lv, .@me, 0, 1, 0, 1;	// ignore range (see .k_reach)
+					else if (.@mode == 0)
 						unitskilluseid .@aid, .@sk$[.@s], .@lv, .@me;
 					else if (.@mode == 2)
 						unitskilluseid .@aid, .@sk$[.@s], .@lv, .@tgt;
@@ -476,8 +576,8 @@ L_SongGo:
 	while (getd("$@cpo_seq_" + .@aid) == .@seq) {
 		if (!isloggedin(.@me))
 			break;
-		if (rid2name(.@aid) == "")
-			break;	// dismissed
+		if (!unitexists(.@aid))
+			break;	// dismissed or released (3.16.1: rid2name gives "(null)", never "")
 		if (readparam(HP, .@nm$) > 0) {
 			.@cur = 0;
 			if (attachrid(.@aid, 1)) {
@@ -572,7 +672,7 @@ L_Stop:
 			if (.@pa[.@i] == 0)
 				continue;
 			// A song ordered after this Stop is that order's business now.
-			if (getd("$@cpo_seq_" + .@pa[.@i]) != .@ps[.@i] || rid2name(.@pa[.@i]) == "") {
+			if (getd("$@cpo_seq_" + .@pa[.@i]) != .@ps[.@i] || !unitexists(.@pa[.@i])) {
 				.@pa[.@i] = 0;
 				continue;
 			}
@@ -789,7 +889,7 @@ L_Devotion:
 	.@wait = 0;
 	.@said = 0;
 	while (getd("$@cpo_seq_" + .@aid) == .@seq) {
-		if (!isloggedin(.@me) || rid2name(.@aid) == "")
+		if (!isloggedin(.@me) || !unitexists(.@aid))
 			break;
 		if (.@wait > 0)
 			.@wait -= 2000;
@@ -834,6 +934,165 @@ L_Devotion:
 		setd "$@cpo_dev_" + .@aid, 0;
 	}
 	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " devotion by " + .@nm$ + " ended (" + .@why$ + "): cast " + .@casts + "x";
+	end;
+
+// 11-29 (user: "one command that links the player's current class"): Spirit Link Me. A
+// Soul Linker with you casts the Spirit that fits your class (rAthena status.cpp SC_SPIRIT:
+// the target's job line must match; the Spirit of Rebirth only on a transcendent first
+// class below base level 70) and links you again with under 20 s left, until you press
+// again. A second press stops the renewing; the link on you runs out by itself. Lv 5 lasts
+// 350 s, 1 s cast, range 9, SP 460 at Lv 1 down to 60 at Lv 5. $@cpo_lnk_<aid> = the
+// account it links; $@cpo_seq_<aid> ends the loop (as Devotion).
+L_Link:
+	.@who$ = strcharinfo(0);
+	getmapxy(.@m$, .@x, .@y, BL_PC);
+	for (.@i = 0; .@i < .@n; .@i++) {
+		if (getd("$@cpo_lnk_" + .@c[.@i]) == .@me) {
+			setd "$@cpo_seq_" + .@c[.@i], getd("$@cpo_seq_" + .@c[.@i]) + 1;
+			setd "$@cpo_lnk_" + .@c[.@i], 0;
+			unittalk .@c[.@i], .@cn$[.@i] + " : I'll let the link fade when its time runs out.";
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed spiritlink (" + .@how$ + "): " + .@cn$[.@i] + " stops renewing";
+			end;
+		}
+	}
+	.@ea = eaclass(readparam(Class));
+	.@up = .@ea & EAJ_UPPERMASK;
+	.@lk$ = "";
+	setarray .@lu, EAJ_ALCHEMIST, EAJ_ASSASSIN, EAJ_BARDDANCER, EAJ_BLACKSMITH, EAJ_CRUSADER, EAJ_HUNTER, EAJ_KNIGHT,
+		EAJ_MONK, EAJ_PRIEST, EAJ_ROGUE, EAJ_SAGE, EAJ_SOUL_LINKER, EAJ_STAR_GLADIATOR, EAJ_SUPER_NOVICE, EAJ_WIZARD;
+	setarray .@ls$, "SL_ALCHEMIST", "SL_ASSASIN", "SL_BARDDANCER", "SL_BLACKSMITH", "SL_CRUSADER", "SL_HUNTER", "SL_KNIGHT",
+		"SL_MONK", "SL_PRIEST", "SL_ROGUE", "SL_SAGE", "SL_SOULLINKER", "SL_STAR", "SL_SUPERNOVICE", "SL_WIZARD";
+	setarray .@ln$, "Alchemist", "Assassin", "Bard and Dancer", "Blacksmith", "Crusader", "Hunter", "Knight",
+		"Monk", "Priest", "Rogue", "Sage", "Soul Linker", "Star Gladiator", "Super Novice", "Wizard";
+	.@q = inarray(.@lu[0], .@up);
+	if (.@q >= 0) {
+		.@lk$ = .@ls$[.@q];
+		.@lname$ = .@ln$[.@q];
+	} else if ((.@ea & EAJL_UPPER) && !(.@ea & EAJL_2) && !(.@ea & EAJL_BABY) && (.@ea & EAJ_BASEMASK) != EAJ_NOVICE) {
+		if (readparam(BaseLevel) >= 70) {
+			dispbottom "[Companions] The Spirit of Rebirth only links a transcendent first class below base level 70.", 0xFFCC66;
+			end;
+		}
+		.@lk$ = "SL_HIGH";
+		.@lname$ = "Rebirth";
+	}
+	if (.@lk$ == "") {
+		dispbottom "[Companions] There is no Spirit for your class.", 0xFFCC66;
+		end;
+	}
+	.@w = -1;
+	.@wd = 999;
+	.@r = -1;
+	.@rd = 999;
+	for (.@i = 0; .@i < .@n; .@i++) {
+		if (!callsub(L_CanUse, 16, readparam(Class, .@cn$[.@i])))
+			continue;
+		.@pm$ = "";
+		getmapxy(.@pm$, .@px, .@py, BL_PC, .@cn$[.@i]);
+		.@d = max(.@px - .@x, .@x - .@px, .@py - .@y, .@y - .@py);
+		.@lv = 0;
+		if (attachrid(.@c[.@i], 1)) {
+			.@lv = getskilllv(.@lk$);
+			attachrid .@me;
+		}
+		if (.@lv < 1)
+			.@lv = 5;
+		.@why$ = "";
+		if (.@pm$ != .@m$ || .@d > 9)
+			.@why$ = "Come within 9 cells of me for that!";
+		else if (readparam(SP, .@cn$[.@i]) < 560 - 100 * .@lv)
+			.@why$ = "Not enough SP for the Spirit of the " + .@lname$ + "!";
+		if (.@why$ == "") {
+			if (.@d < .@wd) {
+				.@w = .@i;
+				.@wd = .@d;
+				.@wlv = .@lv;
+			}
+		} else if (.@d < .@rd) {
+			.@r = .@i;
+			.@rd = .@d;
+			.@rwhy$ = .@why$;
+		}
+	}
+	if (.@w < 0) {
+		if (.@r < 0) {
+			dispbottom "[Companions] No Soul Linker with you: only they can link a Spirit.", 0xFFCC66;
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed spiritlink (" + .@how$ + "): no Soul Linker";
+		} else {
+			unittalk .@c[.@r], .@cn$[.@r] + " : " + .@rwhy$;
+			debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed spiritlink (" + .@how$ + "): " + .@cn$[.@r] + " can't: " + .@rwhy$;
+		}
+		end;
+	}
+	.@aid = .@c[.@w];
+	.@nm$ = .@cn$[.@w];
+	.@lv = .@wlv;
+	.@cost = 560 - 100 * .@lv;
+	.@seq = getd("$@cpo_seq_" + .@aid) + 1;
+	setd "$@cpo_seq_" + .@aid, .@seq;
+	setd "$@cpo_lnk_" + .@aid, .@me;
+	unittalk .@aid, .@nm$ + " : The Spirit of the " + .@lname$ + ", be with you!";
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " " + .@who$ + " pressed spiritlink (" + .@how$ + "): " + .@nm$ + " links " + .@lk$ + " Lv " + .@lv;
+	detachrid;
+	.@casts = 0;
+	.@miss = 0;	// casts in a row that left no link (refused): three = give up
+	.@wait = 0;
+	.@said = 0;
+	.@why$ = "a newer order";
+	while (getd("$@cpo_seq_" + .@aid) == .@seq) {
+		if (!isloggedin(.@me) || !unitexists(.@aid))
+			break;
+		if (.@wait > 0)
+			.@wait -= 2000;
+		else if (readparam(HP, .@nm$) > 0 && readparam(HP, .@who$) > 0) {
+			.@on = 0;
+			.@left = 0;
+			if (attachrid(.@me, 1)) {
+				.@on = getstatus(SC_SPIRIT);
+				if (.@on)
+					.@left = getstatus(SC_SPIRIT, 5);
+				detachrid;
+			}
+			.@just = .@cast;	// a cast was ordered on the last look
+			.@cast = 0;
+			if (.@on)
+				.@miss = 0;
+			else if (.@just) {
+				.@miss++;
+				if (.@miss >= 3) {
+					unittalk .@aid, .@nm$ + " : The Spirit won't hold on you...";
+					.@why$ = "the link was refused 3 times";
+					break;
+				}
+			}
+			if (!.@on || .@left < 20000) {
+				.@pm$ = "";
+				.@om$ = "";
+				getmapxy(.@pm$, .@px, .@py, BL_PC, .@nm$);
+				getmapxy(.@om$, .@ox, .@oy, BL_PC, .@who$);
+				.@d = 99;
+				if (.@pm$ == .@om$)
+					.@d = max(.@px - .@ox, .@ox - .@px, .@py - .@oy, .@oy - .@py);
+				if (.@d <= 9 && readparam(SP, .@nm$) >= .@cost) {
+					unitskilluseid .@aid, .@lk$, .@lv, .@me;
+					.@casts++;
+					.@cast = 1;
+					.@wait = 2000;	// its 1 s cast and 0.5 s delay
+					.@said = 0;
+				} else if (!.@said && readparam(SP, .@nm$) < .@cost) {
+					unittalk .@aid, .@nm$ + " : Out of SP... I'll link you again once I catch my breath.";
+					.@said = 1;
+				}
+			}
+		}
+		sleep 2000;
+	}
+	if (getd("$@cpo_seq_" + .@aid) == .@seq) {
+		if (.@why$ == "a newer order")
+			.@why$ = "you or it left";
+		setd "$@cpo_lnk_" + .@aid, 0;
+	}
+	debugmes "[cpo-cmd] " + gettimestr("%H:%M:%S", 21) + " spiritlink by " + .@nm$ + " ended (" + .@why$ + "): cast " + .@casts + "x";
 	end;
 
 // Where spell mode getarg(0) lands now, as x * 1000 + y (a callsub's .@ don't come
@@ -895,6 +1154,12 @@ L_CanUse:
 		return (.@cl == 4020 || .@cl == 4021);	// Clown, Gypsy: Marionette Control
 	if (.@g == 13)
 		return (.@line == EAJ_CRUSADER);
+	if (.@g == 14)
+		return (.@line == EAJ_ALCHEMIST);
+	if (.@g == 15)
+		return (.@line == EAJ_ASSASSIN);
+	if (.@g == 16)
+		return (.@line == EAJ_SOUL_LINKER);
 	return 0;
 
 // Base cast time in ms of skill getarg(0) at level getarg(1): rAthena db/pre-re/skill_db.yml.
@@ -917,6 +1182,7 @@ L_CastMs:
 	if (.@s$ == "MG_THUNDERSTORM") return 1000 * .@l;
 	if (.@s$ == "SA_LANDPROTECTOR") return 5000;
 	if (.@s$ == "SA_FLAMELAUNCHER" || .@s$ == "SA_FROSTWEAPON" || .@s$ == "SA_LIGHTNINGLOADER" || .@s$ == "SA_SEISMICWEAPON") return 3000;
+	if (.@s$ == "CR_FULLPROTECTION" || .@s$ == "AM_CP_WEAPON" || .@s$ == "AM_CP_SHIELD" || .@s$ == "AM_CP_ARMOR" || .@s$ == "AM_CP_HELM") return 2000;
 	return 0;
 
 // SP cost of skill getarg(0) at level getarg(1): rAthena db/pre-re/skill_db.yml.
@@ -949,6 +1215,12 @@ L_SpCost:
 	if (.@s$ == "DC_HUMMING") return 20 + 2 * .@l;
 	if (.@s$ == "DC_FORTUNEKISS") return 40 + 3 * .@l;
 	if (.@s$ == "DC_DONTFORGETME") return 25 + 3 * .@l;
+	if (.@s$ == "CR_FULLPROTECTION") return 40;
+	if (.@s$ == "AM_CP_WEAPON") return 30;
+	if (.@s$ == "AM_CP_SHIELD" || .@s$ == "AM_CP_ARMOR" || .@s$ == "AM_CP_HELM") return 25;
+	if (.@s$ == "AS_ENCHANTPOISON") return 20;
+	if (.@s$ == "PR_ASPERSIO") return 10 + 4 * .@l;
+	if (compare(.@s$, "SL_")) return 560 - 100 * .@l;	// every Spirit: 460 at Lv 1 ... 60 at Lv 5
 	return 1;
 
 OnPCLoginEvent:
@@ -958,10 +1230,10 @@ OnPCLoginEvent:
 	skill "CPO_HEAL", 1, SKILL_PERM_GRANT;
 	skill "CPO_BUFF", 1, SKILL_PERM_GRANT;
 	skill "CPO_KYRIE", 1, SKILL_PERM_GRANT;
-	skill "CPO_CURE", 1, SKILL_PERM_GRANT;
+	skill "CPO_CURE", 0, SKILL_PERM_GRANT;	// 3.16.1: retired (level 0 takes it away)
 	skill "CPO_WALL", 1, SKILL_PERM_GRANT;
 	skill "CPO_SANCTUARY", 1, SKILL_PERM_GRANT;
-	skill "CPO_ASSUMPTIO", 1, SKILL_PERM_GRANT;
+	skill "CPO_ASSUMPTIO", 0, SKILL_PERM_GRANT;	// 3.16.1: merged into Shield Me
 	skill "CPO_LEX", 1, SKILL_PERM_GRANT;
 	skill "CPO_RESURRECT", 1, SKILL_PERM_GRANT;
 	skill "CPO_SAFETYWALL", 1, SKILL_PERM_GRANT;
@@ -989,5 +1261,9 @@ OnPCLoginEvent:
 	skill "CPO_STOPSONG", 1, SKILL_PERM_GRANT;
 	skill "CPO_MARIONETTE", 1, SKILL_PERM_GRANT;
 	skill "CPO_DEVOTION", 1, SKILL_PERM_GRANT;
+	skill "CPO_SPIRITLINK", 1, SKILL_PERM_GRANT;
+	skill "CPO_PROTECT", 1, SKILL_PERM_GRANT;
+	skill "CPO_POISON", 1, SKILL_PERM_GRANT;
+	skill "CPO_ASPERSIO", 1, SKILL_PERM_GRANT;
 	end;
 }

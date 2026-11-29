@@ -579,11 +579,12 @@ Body:
       # Magnus (an Allow binds only the engine's choices, never a rule, and this plan names
       # no skill of its own). The list is population_skill_db's Priest / High Priest rows,
       # plus Teleport, Warp Portal, Holy Water, Resurrection and Meditatio.
+      # 3.16.1: minus Aspersio (Holy Water only on your command, Aspersio Me).
       - Job: Priest
         Build: ct_pk_rotation
         Allow: [AL_ANGELUS, AL_BLESSING, AL_CRUCIS, AL_CURE, AL_DECAGI, AL_HEAL, AL_HOLYLIGHT, AL_HOLYWATER,
                 AL_INCAGI, AL_PNEUMA, AL_RUWACH, AL_TELEPORT, AL_WARP, ALL_RESURRECTION, MG_SAFETYWALL,
-                PR_ASPERSIO, PR_BENEDICTIO, PR_GLORIA, PR_IMPOSITIO, PR_KYRIE, PR_LEXAETERNA, PR_LEXDIVINA,
+                PR_BENEDICTIO, PR_GLORIA, PR_IMPOSITIO, PR_KYRIE, PR_LEXAETERNA, PR_LEXDIVINA,
                 PR_MAGNIFICAT, PR_SANCTUARY, PR_SLOWPOISON, PR_STRECOVERY, PR_SUFFRAGIUM, PR_TURNUNDEAD,
                 HP_ASSUMPTIO, HP_BASILICA, HP_MEDITATIO]
 

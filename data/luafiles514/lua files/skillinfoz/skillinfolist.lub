@@ -41,7 +41,7 @@ SKILL_INFO_LIST = {
 	},
 	[SKID.CPO_KYRIE] = {
 		"PR_KYRIE";
-		SkillName = "CPO: Kyrie Me",
+		SkillName = "CPO: Shield Me",
 		MaxLv = 1,
 		SpAmount = { 0 },
 		bSeperateLv = false,
@@ -290,6 +290,38 @@ SKILL_INFO_LIST = {
 	[SKID.CPO_DEVOTION] = {
 		"CR_DEVOTION";
 		SkillName = "CPO: Devotion Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_SPIRITLINK] = {
+		"SL_SOULLINKER";
+		SkillName = "CPO: Spirit Link Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_PROTECT] = {
+		"CR_FULLPROTECTION";
+		SkillName = "CPO: Protect My Gear",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_POISON] = {
+		"AS_ENCHANTPOISON";
+		SkillName = "CPO: Enchant Poison Me",
+		MaxLv = 1,
+		SpAmount = { 0 },
+		bSeperateLv = false,
+		AttackRange = { 1 },
+	},
+	[SKID.CPO_ASPERSIO] = {
+		"PR_ASPERSIO";
+		SkillName = "CPO: Aspersio Me",
 		MaxLv = 1,
 		SpAmount = { 0 },
 		bSeperateLv = false,

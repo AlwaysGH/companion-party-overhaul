@@ -36,7 +36,7 @@ Body:
 
   - Id: 3522
     Name: CPO_KYRIE
-    Description: "CPO: Kyrie Me"
+    Description: "CPO: Shield Me"
     MaxLevel: 1
 
   - Id: 3523
@@ -248,4 +248,24 @@ Body:
   - Id: 3560
     Name: CPO_DEVOTION
     Description: "CPO: Devotion Me"
+    MaxLevel: 1
+
+  - Id: 3561
+    Name: CPO_SPIRITLINK
+    Description: "CPO: Spirit Link Me"
+    MaxLevel: 1
+
+  - Id: 3562
+    Name: CPO_PROTECT
+    Description: "CPO: Protect My Gear"
+    MaxLevel: 1
+
+  - Id: 3563
+    Name: CPO_POISON
+    Description: "CPO: Enchant Poison Me"
+    MaxLevel: 1
+
+  - Id: 3564
+    Name: CPO_ASPERSIO
+    Description: "CPO: Aspersio Me"
     MaxLevel: 1

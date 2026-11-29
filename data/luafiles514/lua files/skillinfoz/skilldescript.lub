@@ -25,8 +25,8 @@ SKILL_DESCRIPT = {
 		"^777777Your order comes first. They pay the SP.^000000",
 	},
 	[SKID.CPO_KYRIE] = {
-		"CPO: Kyrie Me",
-		"Companion command. Your Priest casts Kyrie Eleison on you, in town too.",
+		"CPO: Shield Me",
+		"Companion command. A High Priest casts Assumptio on you; any other Priest casts Kyrie Eleison.",
 		"^777777Your order comes first. They pay the SP.^000000",
 	},
 	[SKID.CPO_CURE] = {
@@ -183,5 +183,25 @@ SKILL_DESCRIPT = {
 		"CPO: Devotion Me",
 		"Companion command. Your Crusader casts Devotion on you and takes the hits meant for you, renewing it before it runs out. Press again to end it.",
 		"^777777Your base levels must be within 10. Breaks beyond 11 cells; they guard you again once you're back in reach.^000000",
+	},
+	[SKID.CPO_SPIRITLINK] = {
+		"CPO: Spirit Link Me",
+		"Companion command. Your Soul Linker links you with the Spirit of your own class, and links you again before it runs out. Press again to stop renewing it.",
+		"^777777Within 9 cells. No Spirit for Novice, Taekwon, Gunslinger, Ninja. Transcendent first classes get the Spirit of Rebirth below base level 70.^000000",
+	},
+	[SKID.CPO_PROTECT] = {
+		"CPO: Protect My Gear",
+		"Companion command. Your Creator casts Full Chemical Protection on you; an Alchemist coats each piece you wear (weapon, shield, armor, helm) instead.",
+		"^777777Each cast uses a Glistening Coat from their bag: give them some in the Bag tab. Within 3 cells of you.^000000",
+	},
+	[SKID.CPO_POISON] = {
+		"CPO: Enchant Poison Me",
+		"Companion command. Your Assassin coats your weapon in poison: your hits may poison monsters.",
+		"^777777Needs a weapon in your hand. Replaces an elemental endow on it. Within 3 cells of you.^000000",
+	},
+	[SKID.CPO_ASPERSIO] = {
+		"CPO: Aspersio Me",
+		"Companion command. Your Priest blesses your weapon with Aspersio: your attacks turn Holy.",
+		"^777777Needs a weapon in your hand. Each cast uses a Holy Water from their bag: give them some in the Bag tab.^000000",
 	},
 }
